@@ -1,6 +1,6 @@
 
-import { requireAdmin } from '../../../lib/server/adminAuth';
-import { cardStatus } from '../../../lib/bridge';
+import { requireAdmin } from '../../../../lib/server/adminAuth';
+import { cardStatus } from '../../../../lib/bridge';
 
 export const dynamic = 'force-dynamic';
 
