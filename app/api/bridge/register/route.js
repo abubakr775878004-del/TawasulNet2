@@ -25,7 +25,10 @@ export async function POST(request) {
     );
   }
 
-  if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url)) {
+  if (
+    url.length > 255 ||
+    !/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url)
+  ) {
     return Response.json(
       { error: 'bad url' },
       { status: 400 }
@@ -46,17 +49,25 @@ export async function POST(request) {
     supabaseUrl,
     serviceKey,
     {
-      auth: { persistSession: false },
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
     }
   );
 
   const { error } = await supabase
     .from('bridge_config')
-    .upsert({
-      key: 'bridge_url',
-      value: url,
-      updated_at: new Date().toISOString(),
-    });
+    .upsert(
+      {
+        id: 1,
+        bridge_url: url,
+        updated_at: new Date().toISOString(),
+      },
+      {
+        onConflict: 'id',
+      }
+    );
 
   if (error) {
     return Response.json(
