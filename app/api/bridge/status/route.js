@@ -1,6 +1,6 @@
 
 import { requireAdmin } from '../../../../lib/server/adminAuth';
-import { cardStatus } from '../../../../lib/bridge';
+import { bridgeStats } from '../../../../lib/bridge';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,10 +12,7 @@ export async function GET(request) {
   }
 
   try {
-    const { searchParams } = new URL(request.url);
-    const card = searchParams.get('card');
-
-    const data = await cardStatus(card);
+    const data = await bridgeStats();
 
     return Response.json(data, {
       headers: {
