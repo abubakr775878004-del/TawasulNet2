@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
@@ -105,7 +104,7 @@ export default function MikrotikPage() {
 
     checkConnection();
 
-    const timer = setInterval(checkConnection, 60000);
+    const timer = setInterval(checkConnection, 1800000);
 
     return () => clearInterval(timer);
   }, [profile, checkConnection]);
@@ -269,7 +268,7 @@ export default function MikrotikPage() {
               {conn.at
                 ? `آخر فحص: ${conn.at.toLocaleTimeString('ar')}`
                 : 'لم يتم الفحص بعد'}
-              {' — يُعاد الفحص تلقائياً كل دقيقة'}
+              {' — يُعاد الفحص تلقائياً كل 30 دقيقة'}
             </span>
 
             <button
