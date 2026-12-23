@@ -21,7 +21,7 @@ function arabicError(message) {
   return ERRORS[message] ?? message ?? 'حدث خطأ غير معروف.';
 }
 
-async function callBridge(path) {
+async function callBridge(path, options = {}) {
   const {
     data: { session },
   } = await supabase.auth.getSession();
@@ -31,8 +31,10 @@ async function callBridge(path) {
   }
 
   const res = await fetch(path, {
+    ...options,
     headers: {
       Authorization: `Bearer ${session.access_token}`,
+      ...(options.headers ?? {}),
     },
     cache: 'no-store',
   });
@@ -65,6 +67,15 @@ export default function MikrotikPage() {
   const [looking, setLooking] = useState(false);
   const [result, setResult] = useState(null);
   const [lookupError, setLookupError] = useState('');
+
+  // بيانات إنشاء الكروت
+  const [createCount, setCreateCount] = useState('1');
+  const [createLength, setCreateLength] = useState('7');
+  const [createPrefix, setCreatePrefix] = useState('6');
+  const [createProfile, setCreateProfile] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState('');
+  const [createResult, setCreateResult] = useState(null);
 
   const checkConnection = useCallback(async () => {
     setConn((c) => ({
@@ -129,6 +140,71 @@ export default function MikrotikPage() {
     }
   }
 
+  async function createCards(e) {
+    e.preventDefault();
+
+    setCreateError('');
+    setCreateResult(null);
+
+    const count = Number(createCount);
+    const length = Number(createLength);
+    const prefix = createPrefix.trim();
+    const profileName = createProfile.trim();
+
+    if (!Number.isInteger(count) || count < 1 || count > 500) {
+      setCreateError('عدد الكروت يجب أن يكون من 1 إلى 500.');
+      return;
+    }
+
+    if (!Number.isInteger(length) || length < 4 || length > 32) {
+      setCreateError('طول الكرت يجب أن يكون من 4 إلى 32 خانة.');
+      return;
+    }
+
+    if (prefix.length > length || !/^[0-9]*$/.test(prefix)) {
+      setCreateError('البادئة يجب أن تكون أرقاماً فقط وألا تتجاوز طول الكرت.');
+      return;
+    }
+
+    if (!profileName) {
+      setCreateError('اكتب اسم الباقة الموجودة في MikroTik.');
+      return;
+    }
+
+    if (conn.state !== 'ok') {
+      setCreateError('الجسر غير متصل. افحص الاتصال أولاً.');
+      return;
+    }
+
+    setCreating(true);
+
+    try {
+      const data = await callBridge('/api/bridge/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          count,
+          length,
+          prefix,
+          type: 'digits',
+          profile: profileName,
+        }),
+      });
+
+      if (!Array.isArray(data?.created)) {
+        throw new Error('استجابة إنشاء الكروت غير متوقعة.');
+      }
+
+      setCreateResult(data);
+    } catch (err) {
+      setCreateError(arabicError(err.message));
+    } finally {
+      setCreating(false);
+    }
+  }
+
   if (loading || !profile) return null;
 
   const pillClass =
@@ -161,7 +237,7 @@ export default function MikrotikPage() {
         <h1>ميكروتك</h1>
 
         <p className="greet" style={{ marginBottom: 20 }}>
-          الربط مع الراوتر عبر الجسر — هذه الصفحة للقراءة فقط حالياً
+          الربط مع الراوتر وإدارة إنشاء وفحص الكروت
         </p>
 
         {/* حالة الاتصال */}
@@ -207,7 +283,7 @@ export default function MikrotikPage() {
           </div>
         </div>
 
-        {/* فحص حالة كرت - قراءة فقط */}
+        {/* فحص حالة كرت */}
         <div className="panel">
           <div className="panel-head">
             <h3>فحص حالة كرت</h3>
@@ -310,6 +386,130 @@ export default function MikrotikPage() {
                   </tr>
                 </tbody>
               </table>
+            </div>
+          )}
+        </div>
+
+        {/* إنشاء كروت جديدة */}
+        <div className="panel">
+          <div className="panel-head">
+            <h3>إنشاء كروت جديدة في MikroTik</h3>
+          </div>
+
+          <form onSubmit={createCards}>
+            <div className="field">
+              <label>عدد الكروت</label>
+              <input
+                type="number"
+                min="1"
+                max="500"
+                value={createCount}
+                onChange={(e) => setCreateCount(e.target.value)}
+                dir="ltr"
+                inputMode="numeric"
+              />
+            </div>
+
+            <div className="field">
+              <label>طول رقم الكرت</label>
+              <input
+                type="number"
+                min="4"
+                max="32"
+                value={createLength}
+                onChange={(e) => setCreateLength(e.target.value)}
+                dir="ltr"
+                inputMode="numeric"
+              />
+            </div>
+
+            <div className="field">
+              <label>بادئة الكرت</label>
+              <input
+                value={createPrefix}
+                onChange={(e) => setCreatePrefix(e.target.value)}
+                placeholder="مثال: 6"
+                dir="ltr"
+                inputMode="numeric"
+                autoComplete="off"
+              />
+            </div>
+
+            <div className="field">
+              <label>اسم الباقة في MikroTik (Profile)</label>
+              <input
+                value={createProfile}
+                onChange={(e) => setCreateProfile(e.target.value)}
+                placeholder="مثال: new 1g-3d-300r"
+                dir="ltr"
+                autoComplete="off"
+              />
+            </div>
+
+            <div className="muted" style={{ marginBottom: 14 }}>
+              نوع الكروت: أرقام فقط. اكتب اسم الباقة مطابقاً للاسم الموجود في User Manager.
+            </div>
+
+            <button
+              type="submit"
+              className="btn-primary"
+              disabled={creating || conn.state !== 'ok'}
+            >
+              {creating ? 'جاري إنشاء الكروت...' : 'إنشاء الكروت'}
+            </button>
+          </form>
+
+          {createError && (
+            <div
+              className="error-note"
+              style={{ marginTop: 16 }}
+            >
+              {createError}
+            </div>
+          )}
+
+          {createResult && (
+            <div style={{ marginTop: 18 }}>
+              <div className="pending-note">
+                تم إنشاء {createResult.created.length} كرت في MikroTik بنجاح.
+              </div>
+
+              <div className="field" style={{ marginTop: 14 }}>
+                <label>أرقام الكروت التي تم إنشاؤها</label>
+
+                <textarea
+                  readOnly
+                  value={createResult.created.join('\n')}
+                  rows={Math.min(
+                    Math.max(createResult.created.length, 3),
+                    12
+                  )}
+                  dir="ltr"
+                  style={{
+                    width: '100%',
+                    fontFamily: 'monospace',
+                    resize: 'vertical',
+                  }}
+                />
+              </div>
+
+              <button
+                type="button"
+                className="btn-sm btn-approve"
+                onClick={() => {
+                  if (navigator.clipboard?.writeText) {
+                    navigator.clipboard.writeText(
+                      createResult.created.join('\n')
+                    );
+                  }
+                }}
+              >
+                نسخ أرقام الكروت
+              </button>
+
+              <p className="muted" style={{ marginTop: 12 }}>
+                هذه الكروت موجودة في MikroTik فقط حالياً، ولم تُضف بعد إلى مخزون الموقع.
+              </p>
             </div>
           )}
         </div>
