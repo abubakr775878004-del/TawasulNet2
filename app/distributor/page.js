@@ -6,7 +6,6 @@ import Link from 'next/link';
 import Sidebar from '../../components/Sidebar';
 import WeeklyWinnerPanel from '../../components/WeeklyWinnerPanel';
 import NotificationBell from '../../components/NotificationBell';
-import { AdSlotBar } from '../../components/AdSlot';
 import { useProfile } from '../../lib/useProfile';
 import { supabase } from '../../lib/supabase';
 
@@ -19,6 +18,7 @@ export default function DistributorPage() {
   const [isOnline, setIsOnline] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [netDebt, setNetDebt] = useState(0);
+  const [clockNow, setClockNow] = useState(() => new Date());
 
   const [pendingPackage, setPendingPackage] = useState(null);
   const [customerName, setCustomerName] = useState('');
@@ -35,6 +35,11 @@ export default function DistributorPage() {
   const [noteContent, setNoteContent] = useState('');
   const [noteBusy, setNoteBusy] = useState(false);
   const [noteMessage, setNoteMessage] = useState('');
+
+  useEffect(() => {
+    const timer = setInterval(() => setClockNow(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, []);
 
   const formatNum = (num) =>
     Math.round(Number(num) || 0).toLocaleString('en-US', {
@@ -510,6 +515,10 @@ export default function DistributorPage() {
       <main className="main distributor-main">
         <header className="dashboard-header">
           <div className="header-copy">
+            <div className="dashboard-datetime" aria-live="off">
+              <span>📅 {clockNow.toLocaleDateString('ar-YE', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+              <span>🕒 {clockNow.toLocaleTimeString('ar-YE', { hour: '2-digit', minute: '2-digit' })}</span>
+            </div>
             <div className="eyebrow">
               <span className="eyebrow-dot" />
               لوحة تحكم الموزع
@@ -535,9 +544,6 @@ export default function DistributorPage() {
         <section className="weekly-section">
           <WeeklyWinnerPanel />
         </section>
-
-        {/* إعلان Adsterra للموزع */}
-        <AdSlotBar />
 
         {profile.personal_card && (
           <section className="personal-card">
@@ -1034,6 +1040,28 @@ export default function DistributorPage() {
 
         .header-copy {
           min-width: 0;
+        }
+
+        .dashboard-datetime {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 8px 16px;
+          margin-bottom: 12px;
+          color: #55736b;
+          font-size: 11px;
+          font-weight: 800;
+        }
+
+        .dashboard-datetime span {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 7px 10px;
+          border: 1px solid #dcebe5;
+          border-radius: 10px;
+          background: #f7fbf9;
+          white-space: nowrap;
         }
 
         .eyebrow {
