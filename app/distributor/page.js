@@ -37,7 +37,7 @@ export default function DistributorPage() {
   const [noteMessage, setNoteMessage] = useState('');
 
   useEffect(() => {
-    const timer = setInterval(() => setClockNow(new Date()), 30000);
+    const timer = setInterval(() => setClockNow(new Date()), 10000);
     return () => clearInterval(timer);
   }, []);
 
@@ -516,16 +516,11 @@ export default function DistributorPage() {
         <header className="dashboard-header">
           <div className="header-copy">
             <div className="dashboard-datetime" aria-live="off">
-              <div className="datetime-item">
-                <span className="datetime-icon">📅</span>
-                <span className="datetime-label">التاريخ</span>
-                <strong>{clockNow.toLocaleDateString('ar-YE', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</strong>
-              </div>
-              <div className="datetime-item datetime-clock">
-                <span className="datetime-icon">🕒</span>
-                <span className="datetime-label">الساعة الآن</span>
-                <strong>{clockNow.toLocaleTimeString('ar-YE', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}</strong>
-              </div>
+              <span className="datetime-icon">📅</span>
+              <strong className="datetime-date">{clockNow.toLocaleDateString('ar-YE', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</strong>
+              <span className="datetime-separator" />
+              <span className="datetime-icon">🕒</span>
+              <strong className="datetime-time">{clockNow.toLocaleTimeString('ar-YE', { hour: '2-digit', minute: '2-digit', hour12: true })}</strong>
             </div>
             <div className="eyebrow">
               <span className="eyebrow-dot" />
@@ -1051,60 +1046,57 @@ export default function DistributorPage() {
         }
 
         .dashboard-datetime {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-wrap: wrap;
+          gap: 9px 13px;
           width: 100%;
           margin: 0 0 16px;
-        }
-
-        .datetime-item {
-          display: flex;
-          flex-direction: column;
-          align-items: flex-start;
-          justify-content: center;
-          gap: 5px;
-          min-width: 0;
-          padding: 13px 15px;
-          border: 1px solid #b8ded2;
-          border-radius: 14px;
-          background: linear-gradient(135deg, #e8f7f1, #ffffff);
-          color: #174b40;
-          box-shadow: 0 4px 12px rgba(12, 95, 75, 0.08);
-        }
-
-        .datetime-item.datetime-clock {
-          background: linear-gradient(135deg, #087c68, #10a58b);
-          border-color: #087c68;
+          padding: 15px 18px;
+          border: 1px solid #0b806b;
+          border-radius: 16px;
+          background: linear-gradient(120deg, #075e50 0%, #0b8d76 55%, #13a58a 100%);
           color: #ffffff;
+          box-shadow: 0 7px 18px rgba(7, 94, 80, 0.18);
         }
 
         .datetime-icon {
-          font-size: 17px;
+          font-size: 18px;
           line-height: 1;
         }
 
-        .datetime-label {
-          font-size: 11px;
-          font-weight: 800;
-          opacity: 0.85;
-        }
-
-        .datetime-item strong {
-          display: block;
-          font-size: clamp(13px, 2vw, 17px);
+        .dashboard-datetime strong {
+          color: #ffffff;
+          font-size: clamp(13px, 2vw, 16px);
           line-height: 1.6;
           font-weight: 900;
-          overflow-wrap: anywhere;
           font-variant-numeric: tabular-nums;
+        }
+
+        .datetime-separator {
+          width: 1px;
+          height: 27px;
+          background: rgba(255, 255, 255, 0.45);
+          margin: 0 3px;
+        }
+
+        .datetime-date {
+          text-align: center;
+        }
+
+        .datetime-time {
+          direction: ltr;
+          white-space: nowrap;
         }
 
         @media (max-width: 520px) {
           .dashboard-datetime {
-            grid-template-columns: 1fr;
+            gap: 7px 9px;
+            padding: 13px 10px;
           }
-          .datetime-item {
-            padding: 12px 14px;
+          .dashboard-datetime strong {
+            font-size: 13px;
           }
         }
 
