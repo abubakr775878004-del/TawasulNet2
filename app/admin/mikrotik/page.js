@@ -321,8 +321,18 @@ export default function MikrotikPage() {
                   <strong dir="ltr">{result.profile ?? 'غير متاح'}</strong>
                 </div>
                 <div className="mk-detail">
-                  <span>حالة الاتصال</span>
-                  <strong>{result.active ? 'متصل الآن' : 'غير متصل'}</strong>
+                  <span>حالة الاتصال الفعلية</span>
+                  <strong className={result.active ? 'mk-live-value' : ''}>
+                    {result.active ? 'متصل الآن' : 'غير متصل حالياً'}
+                  </strong>
+                </div>
+                <div className="mk-detail">
+                  <span>الجلسات النشطة لهذا الكرت</span>
+                  <strong>{result.activeSessions === null || result.activeSessions === undefined ? 'غير متاح' : Number(result.activeSessions).toLocaleString('en-US')}</strong>
+                </div>
+                <div className="mk-detail">
+                  <span>إجمالي سجلات الجلسات</span>
+                  <strong>{result.sessionCount === null || result.sessionCount === undefined ? 'غير متاح' : Number(result.sessionCount).toLocaleString('en-US')}</strong>
                 </div>
                 <div className="mk-detail">
                   <span>حالة التعطيل</span>
@@ -405,6 +415,7 @@ export default function MikrotikPage() {
         .mk-detail{padding:13px;border:1px solid #e7efeb;border-radius:12px;background:#fff;min-width:0}
         .mk-detail span{display:block;margin-bottom:6px;color:#80948e;font-size:10px}
         .mk-detail strong{display:block;color:#23453f;font-size:12px;overflow-wrap:anywhere}
+        .mk-detail strong.mk-live-value{color:#07845f}
         .mk-footer{padding:18px 4px;text-align:center;color:#9aaba6;font-size:10px}
         @media(max-width:900px){.mk-main{padding:22px 18px 34px}.mk-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
         @media(max-width:560px){.mk-main{padding:16px 13px 28px}.mk-hero{align-items:flex-start;flex-direction:column;padding:21px;border-radius:18px}.mk-hero h1{font-size:23px}.mk-hero-status{width:100%;white-space:normal}.mk-connection{align-items:flex-start;flex-direction:column}.mk-outline-btn{width:100%}.mk-section-head{align-items:flex-start}.mk-section-head h2{font-size:17px}.mk-stats-grid{gap:9px}.mk-stat-card{padding:14px}.mk-stat-card strong{font-size:24px}.mk-stat-card small{font-size:9px}.mk-search-panel{padding:16px}.mk-search-row{flex-direction:column}.mk-search-btn{height:45px;width:100%}.mk-detail-grid{grid-template-columns:1fr}.mk-updated{flex-direction:column}}
