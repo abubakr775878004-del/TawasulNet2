@@ -134,7 +134,7 @@ export default function MikrotikPage() {
     if (!profile) return undefined;
 
     loadStats();
-    const timer = setInterval(loadStats, 60000);
+    const timer = setInterval(loadStats, 1800000);
     return () => clearInterval(timer);
   }, [profile, loadStats]);
 
@@ -369,7 +369,7 @@ export default function MikrotikPage() {
                 {statsUpdatedAt
                   ? `آخر تحديث: ${statsUpdatedAt.toLocaleTimeString('ar')}`
                   : 'لم يتم التحديث بعد'}
-                {' — تحديث تلقائي كل دقيقة'}
+                {' — تحديث تلقائي كل 30 دقيقة'}
               </p>
             </>
           )}
