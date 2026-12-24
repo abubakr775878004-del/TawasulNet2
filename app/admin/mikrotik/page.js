@@ -67,6 +67,12 @@ export default function MikrotikPage() {
   const [result, setResult] = useState(null);
   const [lookupError, setLookupError] = useState('');
 
+  // إحصائيات مباشرة من MikroTik User Manager
+  const [stats, setStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [statsError, setStatsError] = useState('');
+  const [statsUpdatedAt, setStatsUpdatedAt] = useState(null);
+
   // بيانات إنشاء الكروت
   const [createCount, setCreateCount] = useState('1');
   const [createLength, setCreateLength] = useState('7');
@@ -108,6 +114,29 @@ export default function MikrotikPage() {
 
     return () => clearInterval(timer);
   }, [profile, checkConnection]);
+
+  const loadStats = useCallback(async () => {
+    setStatsLoading(true);
+    setStatsError('');
+
+    try {
+      const data = await callBridge('/api/bridge/stats');
+      setStats(data);
+      setStatsUpdatedAt(new Date());
+    } catch (err) {
+      setStatsError(arabicError(err.message));
+    } finally {
+      setStatsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!profile) return undefined;
+
+    loadStats();
+    const timer = setInterval(loadStats, 60000);
+    return () => clearInterval(timer);
+  }, [profile, loadStats]);
 
   async function lookup(e) {
     e.preventDefault();
@@ -280,6 +309,70 @@ export default function MikrotikPage() {
               فحص الاتصال
             </button>
           </div>
+        </div>
+
+        {/* إحصائيات مباشرة من MikroTik */}
+        <div className="panel">
+          <div className="panel-head">
+            <h3>إحصائيات MikroTik المباشرة</h3>
+            <button
+              type="button"
+              className="btn-sm btn-approve"
+              onClick={loadStats}
+              disabled={statsLoading}
+            >
+              {statsLoading ? 'جاري التحديث...' : 'تحديث الإحصائيات'}
+            </button>
+          </div>
+
+          {statsError && (
+            <div className="error-note">{statsError}</div>
+          )}
+
+          {!stats && !statsError && (
+            <p className="muted">جاري تحميل الإحصائيات من User Manager...</p>
+          )}
+
+          {stats && (
+            <>
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+                gap: 12,
+                marginTop: 12,
+              }}>
+                {[
+                  ['إجمالي الكروت', stats.totalCards],
+                  ['الكروت المستخدمة', stats.used],
+                  ['الكروت غير المستخدمة', stats.unused],
+                  ['الجلسات النشطة', stats.activeSessions],
+                ].map(([label, value]) => (
+                  <div key={label} style={{
+                    border: '1px solid var(--border, #e5e7eb)',
+                    borderRadius: 12,
+                    padding: 14,
+                    minWidth: 0,
+                  }}>
+                    <div className="muted" style={{ marginBottom: 8 }}>{label}</div>
+                    <strong style={{ fontSize: 25, direction: 'ltr', display: 'block' }}>
+                      {value === null || value === undefined ? 'غير متاح' : Number(value).toLocaleString('en-US')}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pending-note" style={{ marginTop: 14 }}>
+                الكروت المنتهية أو المستهلكة بالكامل: لم يتم احتسابها بعد؛ نحتاج أولاً إلى التحقق من حقول الصلاحية والاستهلاك الفعلية في User Manager حتى لا تظهر أرقام غير دقيقة.
+              </div>
+
+              <p className="muted" style={{ marginTop: 12 }}>
+                {statsUpdatedAt
+                  ? `آخر تحديث: ${statsUpdatedAt.toLocaleTimeString('ar')}`
+                  : 'لم يتم التحديث بعد'}
+                {' — تحديث تلقائي كل دقيقة'}
+              </p>
+            </>
+          )}
         </div>
 
         {/* فحص حالة كرت */}
