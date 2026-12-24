@@ -516,8 +516,16 @@ export default function DistributorPage() {
         <header className="dashboard-header">
           <div className="header-copy">
             <div className="dashboard-datetime" aria-live="off">
-              <span>📅 {clockNow.toLocaleDateString('ar-YE', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
-              <span>🕒 {clockNow.toLocaleTimeString('ar-YE', { hour: '2-digit', minute: '2-digit' })}</span>
+              <div className="datetime-item">
+                <span className="datetime-icon">📅</span>
+                <span className="datetime-label">التاريخ</span>
+                <strong>{clockNow.toLocaleDateString('ar-YE', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</strong>
+              </div>
+              <div className="datetime-item datetime-clock">
+                <span className="datetime-icon">🕒</span>
+                <span className="datetime-label">الساعة الآن</span>
+                <strong>{clockNow.toLocaleTimeString('ar-YE', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}</strong>
+              </div>
             </div>
             <div className="eyebrow">
               <span className="eyebrow-dot" />
@@ -1043,25 +1051,61 @@ export default function DistributorPage() {
         }
 
         .dashboard-datetime {
-          display: flex;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 8px 16px;
-          margin-bottom: 12px;
-          color: #55736b;
-          font-size: 11px;
-          font-weight: 800;
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+          width: 100%;
+          margin: 0 0 16px;
         }
 
-        .dashboard-datetime span {
-          display: inline-flex;
-          align-items: center;
+        .datetime-item {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          justify-content: center;
           gap: 5px;
-          padding: 7px 10px;
-          border: 1px solid #dcebe5;
-          border-radius: 10px;
-          background: #f7fbf9;
-          white-space: nowrap;
+          min-width: 0;
+          padding: 13px 15px;
+          border: 1px solid #b8ded2;
+          border-radius: 14px;
+          background: linear-gradient(135deg, #e8f7f1, #ffffff);
+          color: #174b40;
+          box-shadow: 0 4px 12px rgba(12, 95, 75, 0.08);
+        }
+
+        .datetime-item.datetime-clock {
+          background: linear-gradient(135deg, #087c68, #10a58b);
+          border-color: #087c68;
+          color: #ffffff;
+        }
+
+        .datetime-icon {
+          font-size: 17px;
+          line-height: 1;
+        }
+
+        .datetime-label {
+          font-size: 11px;
+          font-weight: 800;
+          opacity: 0.85;
+        }
+
+        .datetime-item strong {
+          display: block;
+          font-size: clamp(13px, 2vw, 17px);
+          line-height: 1.6;
+          font-weight: 900;
+          overflow-wrap: anywhere;
+          font-variant-numeric: tabular-nums;
+        }
+
+        @media (max-width: 520px) {
+          .dashboard-datetime {
+            grid-template-columns: 1fr;
+          }
+          .datetime-item {
+            padding: 12px 14px;
+          }
         }
 
         .eyebrow {
