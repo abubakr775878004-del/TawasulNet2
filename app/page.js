@@ -619,17 +619,9 @@ export default function LoginPage() {
           overflow: hidden;
           direction: rtl;
           background:
-            radial-gradient(
-              circle at 10% 10%,
-              rgba(16, 185, 129, 0.13),
-              transparent 32%
-            ),
-            radial-gradient(
-              circle at 90% 90%,
-              rgba(37, 99, 235, 0.14),
-              transparent 35%
-            ),
-            #07111f;
+            radial-gradient(circle at 12% 8%, rgba(16, 185, 129, 0.16), transparent 32%),
+            radial-gradient(circle at 88% 92%, rgba(13, 148, 136, 0.13), transparent 34%),
+            #eef7f4;
           font-family:
             system-ui,
             -apple-system,
@@ -662,7 +654,7 @@ export default function LoginPage() {
           height: 330px;
           bottom: -160px;
           left: -120px;
-          background: rgba(37, 99, 235, 0.14);
+          background: rgba(13, 148, 136, 0.16);
         }
 
 
@@ -676,9 +668,10 @@ export default function LoginPage() {
           overflow: hidden;
           border-radius: 28px;
           background: #ffffff;
+          border: 1px solid rgba(13, 148, 136, 0.12);
           box-shadow:
-            0 35px 90px rgba(0, 0, 0, 0.42),
-            0 0 0 1px rgba(255, 255, 255, 0.08);
+            0 30px 80px rgba(8, 75, 63, 0.16),
+            0 8px 24px rgba(8, 75, 63, 0.07);
         }
 
 
@@ -696,17 +689,9 @@ export default function LoginPage() {
           position: relative;
           overflow: hidden;
           background:
-            radial-gradient(
-              circle at 80% 10%,
-              rgba(16, 185, 129, 0.25),
-              transparent 30%
-            ),
-            linear-gradient(
-              145deg,
-              #071827 0%,
-              #0b2f2d 55%,
-              #064e3b 100%
-            );
+            radial-gradient(circle at 82% 12%, rgba(167, 243, 208, 0.30), transparent 31%),
+            radial-gradient(circle at 12% 88%, rgba(45, 212, 191, 0.22), transparent 30%),
+            linear-gradient(145deg, #064e3b 0%, #087f68 52%, #0d9488 100%);
         }
 
 
@@ -932,12 +917,7 @@ export default function LoginPage() {
           padding: 52px 50px;
           display: flex;
           align-items: center;
-          background:
-            linear-gradient(
-              180deg,
-              #ffffff 0%,
-              #f8fafc 100%
-            );
+          background: linear-gradient(180deg, #ffffff 0%, #f3faf7 100%);
         }
 
 
@@ -1360,7 +1340,7 @@ export default function LoginPage() {
                 rgba(16, 185, 129, 0.12),
                 transparent 40%
               ),
-              #07111f;
+              #eef7f4;
           }
 
 
@@ -1514,12 +1494,7 @@ export default function LoginPage() {
           .auth-form-side {
             width: 100%;
             padding: 28px 22px 25px;
-            background:
-              linear-gradient(
-                180deg,
-                #ffffff 0%,
-                #f8fafc 100%
-              );
+            background: linear-gradient(180deg, #ffffff 0%, #f3faf7 100%);
           }
 
 
