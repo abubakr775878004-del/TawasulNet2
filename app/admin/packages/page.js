@@ -784,6 +784,52 @@ export default function PackagesPage() {
             flex-wrap: wrap;
           }
         }
+
+        /* تخطيط متجاوب ومضغوط لصفحة الباقات */
+        .main {
+          width: calc(100% - 250px);
+          max-width: 1700px;
+          padding: 22px clamp(14px, 2vw, 28px) 40px;
+        }
+
+        .main,
+        .main * { box-sizing: border-box; }
+
+        .packages-grid {
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)) !important;
+        }
+
+        .page-header h1 { font-size: 23px !important; }
+
+        @media (max-width: 850px) {
+          .main {
+            width: 100%;
+            max-width: none;
+            padding: 16px 12px 30px !important;
+          }
+        }
+
+        @media (max-width: 700px) {
+          .main { padding: 13px 11px 26px !important; }
+          .page-header { gap: 10px !important; margin-bottom: 15px !important; }
+          .page-header h1 { font-size: 20px !important; }
+          .page-header p { font-size: 12px !important; line-height: 1.6; }
+          .header-actions { width: auto !important; justify-content: flex-start; }
+          form { grid-template-columns: minmax(0, 1fr) !important; gap: 9px !important; }
+          .packages-grid {
+            grid-template-columns: minmax(0, 1fr) !important;
+            gap: 9px !important;
+          }
+          .packages-grid > div { padding: 11px !important; gap: 9px !important; }
+        }
+
+        @media (max-width: 390px) {
+          .main { padding-left: 9px !important; padding-right: 9px !important; }
+          .page-header h1 { font-size: 18px !important; }
+          .header-actions > div { padding: 7px 9px !important; font-size: 11px !important; }
+          .packages-grid > div button { padding: 0 9px !important; font-size: 11px !important; }
+        }
+
       `}</style>
     </div>
   );
