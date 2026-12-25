@@ -1245,6 +1245,74 @@ export default function CardsPage() {
             padding: 12px;
           }
         }
+
+        /* تحسين المقاسات على الشاشات الصغيرة والمتوسطة */
+        .cards-page,
+        .cards-page * {
+          box-sizing: border-box;
+        }
+
+        .main {
+          width: calc(100% - 250px);
+          max-width: 1700px;
+          padding: 22px clamp(14px, 2vw, 28px);
+        }
+
+        .panel,
+        .stat-card,
+        .package-card {
+          min-width: 0;
+        }
+
+        @media (min-width: 769px) and (max-width: 1100px) {
+          .main { padding: 18px; }
+          .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .form-grid { grid-template-columns: minmax(0, 1fr) minmax(150px, 190px) auto; }
+        }
+
+        @media (max-width: 768px) {
+          .main {
+            width: 100%;
+            max-width: none;
+            padding: 14px 12px 28px !important;
+          }
+          .page-header { margin-bottom: 14px; }
+          .header-row { flex-wrap: wrap; gap: 10px; }
+          .header-actions { width: 100%; justify-content: flex-start; }
+          .stat-card { padding: 10px; }
+          .stat-value { margin-top: 5px; font-size: 19px; }
+          .stat-title { font-size: 11px; }
+          .stat-icon { width: 30px; height: 30px; }
+          .panel { padding: 12px; margin-bottom: 12px; }
+          .panel-head { margin-bottom: 11px; }
+          .filter-box { padding: 10px; }
+          .package-card-list { padding: 9px; gap: 7px; }
+          .package-code { padding: 7px; }
+          .mobile-card { padding: 11px; margin-bottom: 8px; }
+          .mobile-info { gap: 7px; }
+          .mobile-info-item { padding: 8px; }
+          .bulk-delete { padding: 10px; }
+        }
+
+        @media (max-width: 420px) {
+          .main { padding: 10px 9px 24px !important; }
+          .page-header h1 { font-size: 20px; }
+          .stats-grid { gap: 7px; }
+          .stat-card { padding: 9px; }
+          .stat-value { font-size: 17px; }
+          .global-search-wrap { min-height: 46px; }
+          .search-clear-btn { padding: 7px 9px; font-size: 11px; }
+          .package-card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .mobile-code { font-size: 12px; }
+          .mobile-info-value { font-size: 11px; }
+        }
+
+        @media (max-width: 350px) {
+          .stats-grid,
+          .mobile-info,
+          .package-card-list { grid-template-columns: 1fr; }
+        }
+
       `}</style>
 
       {/* القائمة الجانبية الحالية للمشروع */}
