@@ -625,15 +625,25 @@ export default function ImportPdfPage() {
             </button>
           </form>
 
-          {mkResult && (
-            <div className="pending-note" style={{ marginTop: 16 }}>
-              <strong>رد MikroTik Bridge:</strong>
-              <pre dir="ltr" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', marginTop: 10, fontSize: 12 }}>
-                {JSON.stringify(mkResult, null, 2)}
-              </pre>
-              <button type="button" className="btn-primary" onClick={() => GenUI.copy(JSON.stringify(mkResult, null, 2))}>
-                نسخ نتيجة الإنشاء
-              </button>
+          {mkResult && Array.isArray(mkResult.created) && mkResult.created.length > 0 && (
+            <div
+              dir="ltr"
+              className="pending-note"
+              style={{
+                marginTop: 16,
+                whiteSpace: 'pre-wrap',
+                overflowWrap: 'anywhere',
+                fontFamily: 'monospace',
+                fontSize: 16,
+                lineHeight: 2,
+                textAlign: 'left',
+              }}
+            >
+              {mkResult.created.map((item) =>
+                typeof item === 'string'
+                  ? item
+                  : item?.username || item?.user || item?.name || ''
+              ).filter(Boolean).join('\\n')}
             </div>
           )}
         </div>
