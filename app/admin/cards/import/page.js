@@ -223,6 +223,14 @@ export default function ImportPdfPage() {
   const [expandedBatchId, setExpandedBatchId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [mkCount, setMkCount] = useState('1');
+  const [mkLength, setMkLength] = useState('8');
+  const [mkPrefix, setMkPrefix] = useState('');
+  const [mkType, setMkType] = useState('digits');
+  const [mkProfile, setMkProfile] = useState('');
+  const [mkBusy, setMkBusy] = useState(false);
+  const [mkError, setMkError] = useState('');
+  const [mkResult, setMkResult] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -288,6 +296,75 @@ export default function ImportPdfPage() {
   useEffect(() => {
     loadBatches();
   }, [loadBatches]);
+
+  async function createMikrotikCards(event) {
+    event.preventDefault();
+    setMkError('');
+    setMkResult(null);
+
+    const count = Number(mkCount);
+    const length = Number(mkLength);
+    const prefix = mkPrefix.trim();
+    const profileName = mkProfile.trim();
+
+    if (!Number.isInteger(count) || count < 1 || count > 500) {
+      setMkError('عدد الكروت يجب أن يكون من 1 إلى 500.');
+      return;
+    }
+    if (!Number.isInteger(length) || length < 4 || length > 32) {
+      setMkError('طول الكرت يجب أن يكون من 4 إلى 32.');
+      return;
+    }
+    if (prefix.length > length || !/^[A-Za-z0-9]*$/.test(prefix)) {
+      setMkError('البادئة يجب أن تكون أحرفًا أو أرقامًا إنجليزية، وألا تتجاوز طول الكرت.');
+      return;
+    }
+    if (!profileName) {
+      setMkError('اكتب اسم البروفايل كما هو تمامًا في MikroTik User Manager.');
+      return;
+    }
+
+    setMkBusy(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error('انتهت جلسة الدخول. سجّل الدخول من جديد.');
+      }
+
+      const response = await fetch('/api/bridge/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        cache: 'no-store',
+        body: JSON.stringify({
+          count,
+          length,
+          prefix,
+          type: mkType,
+          profile: profileName,
+        }),
+      });
+
+      let data = null;
+      try {
+        data = await response.json();
+      } catch {
+        data = null;
+      }
+
+      if (!response.ok || data?.error) {
+        throw new Error(data?.error || `تعذّر إنشاء الكروت (HTTP ${response.status}).`);
+      }
+
+      setMkResult(data ?? { message: 'تم إرسال طلب الإنشاء، لكن لم يرجع الجسر تفاصيل.' });
+    } catch (err) {
+      setMkError(err?.message || 'حدث خطأ أثناء الاتصال بالراوتر.');
+    } finally {
+      setMkBusy(false);
+    }
+  }
 
   async function extractCodes() {
     if (!file) return;
@@ -492,6 +569,74 @@ export default function ImportPdfPage() {
         <p className="greet" style={{ marginBottom: 20 }}>
           يتم استخراج الأكواد على جهازك مباشرة، ثم إضافة الكروت إلى الباقة المحددة.
         </p>
+
+        <p className="greet" style={{ marginBottom: 20 }}>
+          إنشاء كروت MikroTik مباشرة على User Manager، أو استيراد أكواد PDF إلى مخزون الموقع.
+        </p>
+
+        <div className="panel" style={{ marginBottom: 22, border: '1px solid #b9ded3' }}>
+          <div className="panel-head">
+            <div>
+              <h3>إنشاء كروت مباشرة على MikroTik</h3>
+              <p className="muted" style={{ marginTop: 6 }}>
+                وضع تجريبي مستقل: الكروت تُنشأ على الراوتر فقط ولا تُضاف إلى مخزون شبكة تواصل أو قاعدة بيانات الموقع.
+              </p>
+            </div>
+          </div>
+
+          {mkError && <div className="error-note">{mkError}</div>}
+
+          <form onSubmit={createMikrotikCards}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 12 }}>
+              <div className="field">
+                <label>عدد الكروت (1–500)</label>
+                <input type="number" min="1" max="500" value={mkCount} onChange={(e) => setMkCount(e.target.value)} disabled={mkBusy} required />
+              </div>
+              <div className="field">
+                <label>طول الكرت (4–32)</label>
+                <input type="number" min="4" max="32" value={mkLength} onChange={(e) => setMkLength(e.target.value)} disabled={mkBusy} required />
+              </div>
+              <div className="field">
+                <label>البادئة (اختياري)</label>
+                <input value={mkPrefix} onChange={(e) => setMkPrefix(e.target.value.replace(/[^A-Za-z0-9]/g, ''))} maxLength={32} placeholder="مثال: 77" dir="ltr" disabled={mkBusy} />
+              </div>
+              <div className="field">
+                <label>نوع التوليد</label>
+                <select value={mkType} onChange={(e) => setMkType(e.target.value)} disabled={mkBusy}>
+                  <option value="digits">أرقام فقط</option>
+                  <option value="lower">حروف صغيرة</option>
+                  <option value="upper">حروف كبيرة</option>
+                  <option value="any">حروف وأرقام</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="field" style={{ maxWidth: 420 }}>
+              <label>اسم البروفايل في MikroTik User Manager</label>
+              <input value={mkProfile} onChange={(e) => setMkProfile(e.target.value)} placeholder="اكتب اسم البروفايل كما يظهر في الراوتر" dir="ltr" autoComplete="off" disabled={mkBusy} required />
+            </div>
+
+            <div className="pending-note" style={{ marginBottom: 14 }}>
+              للتجربة الأولى، اترك العدد 1. تأكد من كتابة اسم البروفايل حرفيًا قبل الإنشاء.
+            </div>
+
+            <button type="submit" className="btn-primary" disabled={mkBusy || !mkProfile.trim()}>
+              {mkBusy ? 'جارٍ الاتصال بالراوتر والإنشاء...' : 'إنشاء الكروت على MikroTik'}
+            </button>
+          </form>
+
+          {mkResult && (
+            <div className="pending-note" style={{ marginTop: 16 }}>
+              <strong>رد MikroTik Bridge:</strong>
+              <pre dir="ltr" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', marginTop: 10, fontSize: 12 }}>
+                {JSON.stringify(mkResult, null, 2)}
+              </pre>
+              <button type="button" className="btn-primary" onClick={() => GenUI.copy(JSON.stringify(mkResult, null, 2))}>
+                نسخ نتيجة الإنشاء
+              </button>
+            </div>
+          )}
+        </div>
 
         <div className="panel">
           {error && <div className="error-note">{error}</div>}
