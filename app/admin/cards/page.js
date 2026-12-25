@@ -18,6 +18,8 @@ export default function CardsPage() {
   const [packages, setPackages] = useState([]);
   const [cards, setCards] = useState([]);
   const [selected, setSelected] = useState(new Set());
+  const [openPackageId, setOpenPackageId] = useState(null);
+  const [statistics, setStatistics] = useState({ total: 0, available: 0, withDistributor: 0, sold: 0 });
 
   const [previewDate, setPreviewDate] = useState('');
   const [previewPackageId, setPreviewPackageId] = useState('');
@@ -38,12 +40,12 @@ export default function CardsPage() {
   const [addingCard, setAddingCard] = useState(false);
   const [addingBulk, setAddingBulk] = useState(false);
 
-  // تحميل الباقات والكروت
+  // تحميل الباقات والكروت على دفعات، مع عدّ دقيق من قاعدة البيانات
   async function loadAll() {
     setLoadingData(true);
 
     try {
-      // حذف الكروت المباعة التي مر عليها أكثر من 24 ساعة
+      // الإبقاء على الحذف التلقائي الحالي للكروت المباعة كما هو دون تغيير
       const oneDayAgo = new Date();
       oneDayAgo.setHours(oneDayAgo.getHours() - 24);
 
@@ -55,31 +57,59 @@ export default function CardsPage() {
 
       const [
         { data: pkgs, error: packagesError },
-        { data: crds, error: cardsError },
+        totalCount,
+        availableCount,
+        distributorCount,
+        soldCount,
       ] = await Promise.all([
         supabase
           .from('packages')
           .select('*')
           .order('created_at', { ascending: true }),
 
-        // الحفاظ على نفس النظام الأصلي: آخر 200 كرت
-        supabase
+        supabase.from('cards').select('id', { count: 'exact', head: true }),
+        supabase.from('cards').select('id', { count: 'exact', head: true }).eq('status', 'available'),
+        supabase.from('cards').select('id', { count: 'exact', head: true }).eq('status', 'with_distributor'),
+        supabase.from('cards').select('id', { count: 'exact', head: true }).eq('status', 'sold'),
+      ]);
+
+      if (packagesError) throw packagesError;
+
+      for (const result of [totalCount, availableCount, distributorCount, soldCount]) {
+        if (result.error) throw result.error;
+      }
+
+      setStatistics({
+        total: totalCount.count || 0,
+        available: availableCount.count || 0,
+        withDistributor: distributorCount.count || 0,
+        sold: soldCount.count || 0,
+      });
+
+      // جلب جميع الكروت للعرض والبحث، دون تعديل أو نقل أي كرت
+      const allCards = [];
+      const pageSize = 1000;
+      let offset = 0;
+
+      while (true) {
+        const { data, error: cardsError } = await supabase
           .from('cards')
           .select('*, packages(name)')
           .order('created_at', { ascending: false })
-          .limit(200),
-      ]);
+          .order('id', { ascending: true })
+          .range(offset, offset + pageSize - 1);
 
-      if (packagesError) {
-        console.error('Packages loading error:', packagesError);
-      }
+        if (cardsError) throw cardsError;
 
-      if (cardsError) {
-        console.error('Cards loading error:', cardsError);
+        const page = data || [];
+        allCards.push(...page);
+
+        if (page.length < pageSize) break;
+        offset += pageSize;
       }
 
       setPackages(pkgs || []);
-      setCards(crds || []);
+      setCards(allCards);
     } catch (err) {
       console.error('Load error:', err);
     } finally {
@@ -136,21 +166,16 @@ export default function CardsPage() {
     searchCode,
   ]);
 
-  // إحصائيات الكروت الظاهرة
-  const statistics = useMemo(() => {
-    return {
-      total: cards.length,
-      available: cards.filter(
-        (c) => c.status === 'available'
-      ).length,
-      withDistributor: cards.filter(
-        (c) => c.status === 'with_distributor'
-      ).length,
-      sold: cards.filter(
-        (c) => c.status === 'sold'
-      ).length,
-    };
-  }, [cards]);
+  // تجميع الكروت الفعلية حسب الباقة لعرض الأرقام الموجودة في النظام
+  const packageGroups = useMemo(() => {
+    const grouped = new Map();
+    for (const pkg of packages) grouped.set(pkg.id, { ...pkg, cards: [] });
+    for (const card of cards) {
+      const group = grouped.get(card.package_id);
+      if (group) group.cards.push(card);
+    }
+    return Array.from(grouped.values()).filter((group) => group.cards.length > 0);
+  }, [packages, cards]);
 
   function toggleAll() {
     if (
@@ -522,6 +547,119 @@ export default function CardsPage() {
           background: #f1f5f9;
           border-radius: 11px;
           font-size: 17px;
+        }
+
+        /* عرض الباقات وأرقام الكروت */
+        .packages-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+          gap: 12px;
+        }
+
+        .package-card {
+          min-width: 0;
+          border: 1px solid #e2e8f0;
+          border-radius: 14px;
+          background: #fbfdff;
+          overflow: hidden;
+        }
+
+        .package-toggle {
+          width: 100%;
+          border: 0;
+          background: transparent;
+          padding: 15px;
+          color: #0f172a;
+          text-align: right;
+          cursor: pointer;
+        }
+
+        .package-toggle:focus-visible {
+          outline: 3px solid #93c5fd;
+          outline-offset: -3px;
+        }
+
+        .package-title-row,
+        .package-count-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+        }
+
+        .package-title {
+          font-size: 14px;
+          font-weight: 900;
+          overflow-wrap: anywhere;
+        }
+
+        .package-total {
+          flex-shrink: 0;
+          border-radius: 999px;
+          background: #eff6ff;
+          color: #1d4ed8;
+          padding: 4px 9px;
+          font-size: 12px;
+          font-weight: 900;
+        }
+
+        .package-count-row {
+          justify-content: flex-start;
+          flex-wrap: wrap;
+          margin-top: 11px;
+          color: #64748b;
+          font-size: 11px;
+          font-weight: 800;
+        }
+
+        .package-count-row span {
+          white-space: nowrap;
+        }
+
+        .package-card-list {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+          gap: 8px;
+          padding: 12px;
+          border-top: 1px solid #e2e8f0;
+          background: #fff;
+          max-height: 420px;
+          overflow: auto;
+        }
+
+        .package-code {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 7px;
+          min-width: 0;
+          border: 1px solid #e5e7eb;
+          border-radius: 9px;
+          padding: 8px;
+          background: #f8fafc;
+        }
+
+        .package-code-value {
+          min-width: 0;
+          overflow-wrap: anywhere;
+          direction: ltr;
+          text-align: left;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-size: 12px;
+          font-weight: 800;
+        }
+
+        .package-code .copy-btn {
+          flex-shrink: 0;
+          height: 29px;
+          padding: 0 8px;
+        }
+
+        .package-empty {
+          padding: 18px;
+          color: #64748b;
+          text-align: center;
+          font-size: 13px;
         }
 
         /* البطاقات العامة */
@@ -1019,8 +1157,21 @@ export default function CardsPage() {
           }
 
           .stats-grid {
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 9px;
+          }
+
+          .packages-grid {
+            grid-template-columns: 1fr;
+          }
+
+          .package-card-list {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            max-height: 360px;
+          }
+
+          .package-toggle {
+            padding: 13px;
           }
 
           .stat-card {
@@ -1155,6 +1306,73 @@ export default function CardsPage() {
             </div>
           </div>
         </header>
+
+        {/* الباقات وأرقام الكروت الفعلية */}
+        <section className="panel">
+          <div className="panel-head">
+            <h3>الكروت حسب الباقة</h3>
+            <span className="muted">
+              {loadingData ? 'جارٍ تحميل البيانات...' : `إجمالي الباقات التي تحتوي كروت: ${packageGroups.length}`}
+            </span>
+          </div>
+
+          {packageGroups.length > 0 ? (
+            <div className="packages-grid">
+              {packageGroups.map((group) => {
+                const isOpen = openPackageId === group.id;
+                const available = group.cards.filter((card) => card.status === 'available').length;
+                const withDistributor = group.cards.filter((card) => card.status === 'with_distributor').length;
+                const sold = group.cards.filter((card) => card.status === 'sold').length;
+
+                return (
+                  <div className="package-card" key={group.id}>
+                    <button
+                      type="button"
+                      className="package-toggle"
+                      onClick={() => setOpenPackageId(isOpen ? null : group.id)}
+                      aria-expanded={isOpen}
+                    >
+                      <span className="package-title-row">
+                        <span className="package-title">{group.name}</span>
+                        <span className="package-total">{group.cards.length} كرت</span>
+                      </span>
+                      <span className="package-count-row">
+                        <span>🟢 عند المدير: {available}</span>
+                        <span>🟠 مع الموزعين: {withDistributor}</span>
+                        <span>🔴 مباع: {sold}</span>
+                      </span>
+                    </button>
+
+                    {isOpen && (
+                      <div className="package-card-list">
+                        {group.cards.map((card) => {
+                          const status = statusLabel[card.status] || [card.status || 'غير معروف', 'amber'];
+                          return (
+                            <div className="package-code" key={card.id}>
+                              <span className="package-code-value">{card.code}</span>
+                              <button
+                                type="button"
+                                className="copy-btn"
+                                onClick={() => copyCode(card.code)}
+                                title="نسخ رقم الكرت"
+                              >
+                                نسخ
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="package-empty">
+              {loadingData ? 'جارٍ تحميل الكروت...' : 'لا توجد كروت مسجلة ضمن الباقات حاليًا.'}
+            </div>
+          )}
+        </section>
 
         {/* الإحصائيات */}
         <section className="stats-grid">
