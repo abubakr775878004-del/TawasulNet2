@@ -294,7 +294,7 @@ export default function PackagesPage() {
                     letterSpacing: '-0.3px'
                   }}
                 >
-                  إدارة الباقات والكروت
+                  إدارة الباقات
                 </h1>
 
                 <p
@@ -304,7 +304,7 @@ export default function PackagesPage() {
                     fontSize: 13.5
                   }}
                 >
-                  إدارة أسماء الباقات وأسعار الكروت
+                  إضافة الباقات وتحديد أسعار الكروت
                 </p>
               </div>
             </div>
