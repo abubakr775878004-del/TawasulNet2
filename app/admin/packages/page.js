@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Sidebar from '../../../components/Sidebar';
 import NotificationBell from '../../../components/NotificationBell';
 import { useProfile } from '../../../lib/useProfile';
@@ -23,26 +23,6 @@ function PackageIcon() {
       <path d="m3 8 9 5 9-5" />
       <path d="M3 8v8l9 5 9-5V8" />
       <path d="M12 13v8" />
-    </svg>
-  );
-}
-
-function CardIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="M3 10h18" />
-      <path d="M7 15h3" />
     </svg>
   );
 }
@@ -107,76 +87,6 @@ function TrashIcon() {
       <path d="M10 11v5" />
       <path d="M14 11v5" />
     </svg>
-  );
-}
-
-function StatCard({ icon, title, value, accent }) {
-  return (
-    <div
-      style={{
-        background: '#fafbfc',
-        border: '1px solid #dfe3e8',
-        borderRadius: 14,
-        padding: '16px 17px',
-        minWidth: 0,
-        boxShadow: '0 3px 12px rgba(38, 50, 56, 0.035)'
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12
-        }}
-      >
-        <div
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 11,
-            background: accent.background,
-            color: accent.color,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0
-          }}
-        >
-          {icon}
-        </div>
-
-        <div
-          style={{
-            minWidth: 0,
-            flex: 1,
-            textAlign: 'right'
-          }}
-        >
-          <div
-            style={{
-              fontSize: 12,
-              color: '#78909c',
-              marginBottom: 5,
-              fontWeight: 600
-            }}
-          >
-            {title}
-          </div>
-
-          <div
-            style={{
-              fontSize: 23,
-              lineHeight: 1,
-              fontWeight: 900,
-              color: '#263238'
-            }}
-          >
-            {value}
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }
 
