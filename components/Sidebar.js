@@ -13,7 +13,7 @@ export default function Sidebar({ role, active, name }) {
   const adminLinks = [
     { href: '/admin', label: 'الرئيسية' },
     { href: '/admin/cards', label: 'المخزون والكروت' },
-    { href: '/admin/cards/import', label: 'استيراد PDF' },
+    { href: '/admin/cards/import', label: 'إنشاء الكروت واستيراد PDF' },
     { href: '/admin/packages', label: 'الباقات' },
     { href: '/admin/requests', label: 'طلبات الموزعين' },
     { href: '/admin/messages', label: 'رسائل الموزعين' },
