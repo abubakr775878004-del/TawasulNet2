@@ -203,12 +203,12 @@ export async function POST(request) {
     return json({ error: 'بيانات الطلب غير صالحة' }, 400);
   }
 
-  if (body.action === 'import') {
-    return importMikrotikBatch(auth, body);
-  }
-
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return json({ error: 'بيانات الطلب غير صالحة' }, 400);
+  }
+
+  if (body.action === 'import') {
+    return importMikrotikBatch(auth, body);
   }
 
   return createMikrotikBatch(auth, body);
@@ -222,6 +222,10 @@ export async function DELETE(request) {
   try {
     body = await request.json();
   } catch {
+    return json({ error: 'بيانات الحذف غير صالحة' }, 400);
+  }
+
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return json({ error: 'بيانات الحذف غير صالحة' }, 400);
   }
 
