@@ -167,7 +167,7 @@ async function createMikrotikBatch(auth, body) {
 
 async function importMikrotikBatch(auth, body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return json({ error: 'بيانات الحذف غير صالحة' }, 400);
+    return json({ error: 'بيانات الاستيراد غير صالحة' }, 400);
   }
 
   const batchId = String(body.batch_id || '');
