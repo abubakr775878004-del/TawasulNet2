@@ -246,6 +246,11 @@ export default function ImportPdfPage() {
   const [mkBusy, setMkBusy] = useState(false);
   const [mkError, setMkError] = useState('');
   const [mkResult, setMkResult] = useState(null);
+  const [mkBatches, setMkBatches] = useState([]);
+  const [mkHistoryLoading, setMkHistoryLoading] = useState(true);
+  const [mkHistoryError, setMkHistoryError] = useState('');
+  const [mkPackageSelections, setMkPackageSelections] = useState({});
+  const [mkActionBusy, setMkActionBusy] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -253,7 +258,7 @@ export default function ImportPdfPage() {
     async function loadPackages() {
       const { data, error: queryError } = await supabase
         .from('packages')
-        .select('id, name, price')
+        .select('id, name, price, active')
         .order('name');
 
       if (!active) return;
@@ -312,6 +317,43 @@ export default function ImportPdfPage() {
     loadBatches();
   }, [loadBatches]);
 
+  const loadMikrotikHistory = useCallback(async () => {
+    setMkHistoryLoading(true);
+    setMkHistoryError('');
+    try {
+      const [batchResult, cardResult] = await Promise.all([
+        supabase
+          .from('mikrotik_card_batches')
+          .select('id, profile_name, requested_count, status, package_id, package_name, cards_added, created_at, imported_at')
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('mikrotik_generated_cards')
+          .select('id, batch_id, code, status, inventory_card_id, error_message, created_at, imported_at')
+          .order('created_at', { ascending: true }),
+      ]);
+      if (batchResult.error) throw batchResult.error;
+      if (cardResult.error) throw cardResult.error;
+      const cardsByBatch = new Map();
+      for (const card of cardResult.data || []) {
+        const list = cardsByBatch.get(card.batch_id) || [];
+        list.push(card);
+        cardsByBatch.set(card.batch_id, list);
+      }
+      setMkBatches((batchResult.data || []).map((batch) => ({
+        ...batch,
+        cards: cardsByBatch.get(batch.id) || [],
+      })));
+    } catch (err) {
+      setMkHistoryError('تعذّر تحميل سجل MikroTik: ' + (err?.message || 'خطأ غير معروف'));
+    } finally {
+      setMkHistoryLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadMikrotikHistory();
+  }, [loadMikrotikHistory]);
+
   async function createMikrotikCards(event) {
     event.preventDefault();
     setMkError('');
@@ -326,8 +368,8 @@ export default function ImportPdfPage() {
       setMkError('عدد الكروت يجب أن يكون من 1 إلى 500.');
       return;
     }
-    if (!Number.isInteger(length) || length < 4 || length > 32) {
-      setMkError('طول الكرت يجب أن يكون من 4 إلى 32.');
+    if (!Number.isInteger(length) || length < 6 || length > 12) {
+      setMkError('طول الكرت يجب أن يكون من 6 إلى 12 حسب إعداد الجسر.');
       return;
     }
     if (prefix.length > length || !/^[A-Za-z0-9]*$/.test(prefix)) {
@@ -356,7 +398,7 @@ export default function ImportPdfPage() {
         body: JSON.stringify({
           count,
           length,
-          prefix,
+          ...(prefix ? { prefix } : {}),
           type: mkType,
           profile: profileName,
         }),
@@ -369,15 +411,84 @@ export default function ImportPdfPage() {
         data = null;
       }
 
-      if (!response.ok || data?.error) {
+      if (data?.batch_id) {
+        setMkResult(data);
+        await loadMikrotikHistory();
+      }
+      if (!response.ok) {
         throw new Error(data?.error || `تعذّر إنشاء الكروت (HTTP ${response.status}).`);
       }
-
-      setMkResult(data ?? { message: 'تم إرسال طلب الإنشاء، لكن لم يرجع الجسر تفاصيل.' });
+      if (data?.error) {
+        setMkError(data.error);
+      } else {
+        setMkResult(data ?? { message: 'تم إنشاء الطلب، لكن لم ترجع تفاصيل.' });
+      }
     } catch (err) {
       setMkError(err?.message || 'حدث خطأ أثناء الاتصال بالراوتر.');
     } finally {
       setMkBusy(false);
+    }
+  }
+
+  async function importMikrotikBatch(batchId) {
+    const selectedPackageId = mkPackageSelections[batchId];
+    if (!selectedPackageId || mkActionBusy) {
+      setMkHistoryError('اختر باقة قبل استيراد الكروت.');
+      return;
+    }
+    setMkActionBusy(batchId);
+    setMkHistoryError('');
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('انتهت جلسة الدخول. سجّل الدخول من جديد.');
+      const response = await fetch('/api/bridge/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        cache: 'no-store',
+        body: JSON.stringify({ action: 'import', batch_id: batchId, package_id: selectedPackageId }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || data?.error || data?.success === false) {
+        throw new Error(data?.error || 'تعذّر استيراد الدفعة إلى المخزون.');
+      }
+      const added = Number(data.added_now ?? data.cards_added ?? 0);
+      setDone(`تم استيراد ${added} كرت إلى المخزون. راجع حالة الكروت في سجل MikroTik.`);
+      await loadMikrotikHistory();
+    } catch (err) {
+      setMkHistoryError(err?.message || 'حدث خطأ أثناء استيراد كروت MikroTik.');
+    } finally {
+      setMkActionBusy('');
+    }
+  }
+
+  async function deleteMikrotikReviewCard(batchId, cardId) {
+    if (mkActionBusy) return;
+    setMkActionBusy(cardId);
+    setMkHistoryError('');
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('انتهت جلسة الدخول. سجّل الدخول من جديد.');
+      const response = await fetch('/api/bridge/create', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        cache: 'no-store',
+        body: JSON.stringify({ batch_id: batchId, card_id: cardId }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || data?.error) {
+        throw new Error(data?.error || 'تعذّر إزالة الكرت من قائمة المراجعة.');
+      }
+      await loadMikrotikHistory();
+    } catch (err) {
+      setMkHistoryError(err?.message || 'حدث خطأ أثناء إزالة الكرت.');
+    } finally {
+      setMkActionBusy('');
     }
   }
 
@@ -586,15 +697,15 @@ export default function ImportPdfPage() {
         </p>
 
         <p className="greet" style={{ marginBottom: 20 }}>
-          إنشاء كروت MikroTik مباشرة على User Manager، أو استيراد أكواد PDF إلى مخزون الموقع.
+          إنشاء كروت MikroTik وحفظها للمراجعة قبل اختيار الباقة والاستيراد إلى المخزون، أو استيراد أكواد PDF بالطريقة المعتادة.
         </p>
 
         <div className="panel" style={{ marginBottom: 22, border: '1px solid #b9ded3' }}>
           <div className="panel-head">
             <div>
-              <h3>إنشاء كروت مباشرة على MikroTik</h3>
+              <h3>إنشاء كروت على MikroTik</h3>
               <p className="muted" style={{ marginTop: 6 }}>
-                وضع تجريبي مستقل: الكروت تُنشأ على الراوتر فقط ولا تُضاف إلى مخزون شبكة تواصل أو قاعدة بيانات الموقع.
+                تُنشأ الكروت على الراوتر ثم تُحفظ هنا للمراجعة. لن تدخل مخزون الموقع إلا بعد اختيار الباقة والضغط على استيراد.
               </p>
             </div>
           </div>
@@ -608,8 +719,8 @@ export default function ImportPdfPage() {
                 <input type="number" min="1" max="500" value={mkCount} onChange={(e) => setMkCount(e.target.value)} disabled={mkBusy} required />
               </div>
               <div className="field">
-                <label>طول الكرت (4–32)</label>
-                <input type="number" min="4" max="32" value={mkLength} onChange={(e) => setMkLength(e.target.value)} disabled={mkBusy} required />
+                <label>طول الكرت (6–12)</label>
+                <input type="number" min="6" max="12" value={mkLength} onChange={(e) => setMkLength(e.target.value)} disabled={mkBusy} required />
               </div>
               <div className="field">
                 <label>البادئة (اختياري)</label>
@@ -644,7 +755,7 @@ export default function ImportPdfPage() {
             </div>
 
             <div className="pending-note" style={{ marginBottom: 14 }}>
-              اختر البروفايل من القائمة كما هو مسجل في الراوتر. الإنشاء تجريبي على MikroTik فقط، ولا يضيف الكروت إلى مخزون الموقع.
+              اختر البروفايل كما هو مسجل في الراوتر. بعد الإنشاء ستجد الأكواد في سجل المراجعة أدناه، ولن تُضاف تلقائيًا إلى المخزون.
             </div>
 
             <button type="submit" className="btn-primary" disabled={mkBusy || !mkProfile.trim()}>
@@ -671,6 +782,119 @@ export default function ImportPdfPage() {
                   ? item
                   : item?.username || item?.user || item?.name || ''
               ).filter(Boolean).join('\n')}
+            </div>
+          )}
+        </div>
+
+        <div className="panel" style={{ marginTop: 22 }}>
+          <div className="panel-head" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+            <div>
+              <h3>مراجعة كروت MikroTik وسجلها</h3>
+              <p className="muted" style={{ marginTop: 6 }}>
+                احذف الأكواد غير المطلوبة من قائمة المراجعة، ثم اختر باقة لاستيراد الباقي إلى المخزون.
+              </p>
+            </div>
+            <button type="button" className="btn-primary" onClick={loadMikrotikHistory} disabled={mkHistoryLoading}>
+              {mkHistoryLoading ? 'جاري التحديث...' : 'تحديث سجل MikroTik'}
+            </button>
+          </div>
+
+          {mkHistoryError && <div className="error-note">{mkHistoryError}</div>}
+          {mkHistoryLoading ? (
+            <p className="muted">جاري تحميل دفعات MikroTik...</p>
+          ) : mkBatches.length === 0 ? (
+            <p className="muted">لا توجد دفعات MikroTik محفوظة حتى الآن.</p>
+          ) : (
+            <div style={{ display: 'grid', gap: 14 }}>
+              {mkBatches.map((batch) => {
+                const reviewCards = batch.cards.filter((card) => card.status === 'review');
+                const importedCards = batch.cards.filter((card) => card.status === 'imported');
+                const failedCards = batch.cards.filter((card) => card.status === 'failed');
+                const deletedCards = batch.cards.filter((card) => card.status === 'deleted');
+                const statusText = {
+                  review: 'بانتظار المراجعة',
+                  imported: 'مستورد',
+                  partial: 'استيراد جزئي',
+                  failed: 'فشل',
+                }[batch.status] || batch.status;
+
+                return (
+                  <div key={batch.id} style={{ border: '1px solid var(--line)', borderRadius: 12, padding: 14 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                      <div>
+                        <strong>{batch.profile_name || 'بروفايل غير محدد'}</strong>
+                        <div className="muted" style={{ marginTop: 5, fontSize: 13 }}>
+                          {formatDate(batch.created_at)} · المطلوب: {batch.requested_count}
+                        </div>
+                        <div className="muted" style={{ marginTop: 5, fontSize: 13 }}>
+                          الحالة: {statusText} · للمراجعة: {reviewCards.length} · مستورد: {importedCards.length} · فاشل: {failedCards.length} · مستبعد: {deletedCards.length}
+                        </div>
+                        {batch.package_name && (
+                          <div className="muted" style={{ marginTop: 5, fontSize: 13 }}>
+                            الباقة: {batch.package_name} · أضيف للمخزون: {batch.cards_added ?? 0}
+                          </div>
+                        )}
+                      </div>
+                      {reviewCards.length > 0 && (
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                          <select
+                            value={mkPackageSelections[batch.id] || ''}
+                            onChange={(event) => setMkPackageSelections((current) => ({ ...current, [batch.id]: event.target.value }))}
+                            disabled={Boolean(mkActionBusy)}
+                            style={{ minWidth: 190, minHeight: 42 }}
+                          >
+                            <option value="">اختر باقة الموقع</option>
+                            {packages.filter((item) => item.active === true).map((item) => (
+                              <option key={item.id} value={item.id}>{item.name} — {item.price} ريال</option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            className="btn-primary"
+                            disabled={!mkPackageSelections[batch.id] || Boolean(mkActionBusy)}
+                            onClick={() => importMikrotikBatch(batch.id)}
+                          >
+                            {mkActionBusy === batch.id ? 'جاري الاستيراد...' : `استيراد ${reviewCards.length} إلى المخزون`}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{ marginTop: 12, display: 'grid', gap: 7 }}>
+                      {batch.cards.map((card) => {
+                        const cardStatusText = {
+                          review: 'للمراجعة',
+                          imported: 'مستورد للمخزون',
+                          failed: 'فشل',
+                          deleted: 'مستبعد من المراجعة',
+                        }[card.status] || card.status;
+
+                        return (
+                          <div key={card.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 8 }}>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div className="mono" dir="ltr" style={{ overflowWrap: 'anywhere' }}>{card.code}</div>
+                              <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>
+                                {cardStatusText}{card.error_message ? ` · ${card.error_message}` : ''}
+                              </div>
+                            </div>
+                            {card.status === 'review' && (
+                              <button
+                                type="button"
+                                disabled={Boolean(mkActionBusy)}
+                                onClick={() => deleteMikrotikReviewCard(batch.id, card.id)}
+                                style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '7px 10px', color: 'var(--red)', background: 'transparent', fontWeight: 700 }}
+                              >
+                                {mkActionBusy === card.id ? '...' : 'إزالة من المراجعة'}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                      {batch.cards.length === 0 && <p className="muted">لا توجد أكواد محفوظة لهذه الدفعة.</p>}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
