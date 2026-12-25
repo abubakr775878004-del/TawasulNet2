@@ -21,9 +21,6 @@ export default function CardsPage() {
   const [openPackageId, setOpenPackageId] = useState(null);
   const [statistics, setStatistics] = useState({ total: 0, available: 0, withDistributor: 0, sold: 0 });
 
-  const [previewDate, setPreviewDate] = useState('');
-  const [previewPackageId, setPreviewPackageId] = useState('');
-  const [previewStatus, setPreviewStatus] = useState('');
   const [searchCode, setSearchCode] = useState('');
 
   const [code, setCode] = useState('');
@@ -123,49 +120,18 @@ export default function CardsPage() {
     }
   }, [profile]);
 
-  // البحث والتصفية حسب الكود والباقة والتاريخ والحالة
+  // البحث الشامل في جميع الكروت المحمّلة: رقم الكرت واسم الباقة والحالة
   const filteredCards = useMemo(() => {
-    return cards.filter((c) => {
-      const cardDate = c.created_at
-        ? c.created_at.split('T')[0]
-        : '';
+    const query = searchCode.trim().toLowerCase();
+    if (!query) return cards;
 
-      const matchDate =
-        !previewDate || cardDate === previewDate;
-
-      const matchPackage =
-        !previewPackageId ||
-        c.package_id === previewPackageId;
-
-      const matchStatus =
-        !previewStatus ||
-        c.status === previewStatus;
-
-      const normalizedSearch = searchCode
-        .trim()
-        .toLowerCase();
-
-      const matchSearch =
-        !normalizedSearch ||
-        String(c.code || '')
-          .toLowerCase()
-          .includes(normalizedSearch);
-
-      return (
-        matchDate &&
-        matchPackage &&
-        matchStatus &&
-        matchSearch
-      );
+    return cards.filter((card) => {
+      const codeMatch = String(card.code || '').toLowerCase().includes(query);
+      const packageMatch = String(card.packages?.name || '').toLowerCase().includes(query);
+      const statusMatch = String(statusLabel[card.status]?.[0] || card.status || '').toLowerCase().includes(query);
+      return codeMatch || packageMatch || statusMatch;
     });
-  }, [
-    cards,
-    previewDate,
-    previewPackageId,
-    previewStatus,
-    searchCode,
-  ]);
-
+  }, [cards, searchCode]);
   // تجميع الكروت الفعلية حسب الباقة لعرض الأرقام الموجودة في النظام
   const packageGroups = useMemo(() => {
     const grouped = new Map();
@@ -393,14 +359,6 @@ export default function CardsPage() {
     await loadAll();
   }
 
-  function clearFilters() {
-    setPreviewDate('');
-    setPreviewPackageId('');
-    setPreviewStatus('');
-    setSearchCode('');
-    setSelected(new Set());
-  }
-
   async function copyCode(codeToCopy) {
     if (!codeToCopy) return;
 
@@ -518,6 +476,19 @@ export default function CardsPage() {
           padding: 17px;
           box-shadow: 0 5px 18px rgba(15, 23, 42, 0.04);
         }
+
+        .stat-card.total { background: linear-gradient(135deg, #eff6ff, #fff); border-color: #bfdbfe; border-right: 5px solid #2563eb; }
+        .stat-card.manager { background: linear-gradient(135deg, #ecfdf5, #fff); border-color: #a7f3d0; border-right: 5px solid #16a34a; }
+        .stat-card.distributor { background: linear-gradient(135deg, #fff7ed, #fff); border-color: #fed7aa; border-right: 5px solid #f97316; }
+        .stat-card.sold { background: linear-gradient(135deg, #fef2f2, #fff); border-color: #fecaca; border-right: 5px solid #dc2626; }
+
+        .global-search-wrap { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 14px; border: 2px solid #bfdbfe; border-radius: 15px; background: #f8fbff; transition: border-color .2s, box-shadow .2s; }
+        .global-search-wrap:focus-within { border-color: #2563eb; box-shadow: 0 0 0 4px rgba(37, 99, 235, .10); }
+        .global-search-icon { color: #2563eb; font-size: 27px; line-height: 1; flex-shrink: 0; }
+        .global-search-input { flex: 1; min-width: 0; height: 42px; border: 0; outline: 0; background: transparent; color: #0f172a; font-size: 15px; font-weight: 700; }
+        .global-search-input::placeholder { color: #94a3b8; font-weight: 500; }
+        .search-clear-btn { flex-shrink: 0; border: 0; border-radius: 9px; padding: 9px 13px; background: #dbeafe; color: #1d4ed8; font-weight: 900; cursor: pointer; }
+        .search-result-line { margin-top: 10px; color: #64748b; font-size: 12px; font-weight: 800; }
 
         .stat-top {
           display: flex;
@@ -1179,6 +1150,10 @@ export default function CardsPage() {
             border-radius: 13px;
           }
 
+          .global-search-wrap { min-height: 50px; padding: 5px 10px; gap: 7px; }
+          .global-search-input { height: 38px; font-size: 13px; }
+          .search-panel-head { gap: 5px; }
+
           .stat-icon {
             width: 32px;
             height: 32px;
@@ -1307,6 +1282,112 @@ export default function CardsPage() {
           </div>
         </header>
 
+        {/* الإحصائيات */}
+        <section className="stats-grid">
+          <div className="stat-card total">
+            <div className="stat-top">
+              <div>
+                <div className="stat-title">
+                  إجمالي الكروت
+                </div>
+                <div className="stat-value">
+                  {statistics.total}
+                </div>
+              </div>
+
+              <div className="stat-icon">
+                🎫
+              </div>
+            </div>
+          </div>
+
+          <div className="stat-card manager">
+            <div className="stat-top">
+              <div>
+                <div className="stat-title">
+                  متاح
+                </div>
+                <div className="stat-value">
+                  {statistics.available}
+                </div>
+              </div>
+
+              <div className="stat-icon">
+                🟢
+              </div>
+            </div>
+          </div>
+
+          <div className="stat-card distributor">
+            <div className="stat-top">
+              <div>
+                <div className="stat-title">
+                  مع موزع
+                </div>
+                <div className="stat-value">
+                  {statistics.withDistributor}
+                </div>
+              </div>
+
+              <div className="stat-icon">
+                🟠
+              </div>
+            </div>
+          </div>
+
+          <div className="stat-card sold">
+            <div className="stat-top">
+              <div>
+                <div className="stat-title">
+                  مباع
+                </div>
+                <div className="stat-value">
+                  {statistics.sold}
+                </div>
+              </div>
+
+              <div className="stat-icon">
+                🔴
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* البحث الشامل */}
+        <section className="panel search-panel">
+          <div className="panel-head search-panel-head">
+            <h3>البحث في جميع الكروت</h3>
+            <span className="muted">ابحث برقم الكرت أو اسم الباقة أو الحالة</span>
+          </div>
+          <div className="global-search-wrap">
+            <span className="global-search-icon" aria-hidden="true">⌕</span>
+            <input
+              className="global-search-input"
+              value={searchCode}
+              onChange={(e) => {
+                setSearchCode(e.target.value);
+                setSelected(new Set());
+              }}
+              placeholder="اكتب رقم الكرت أو جزءًا منه للبحث في جميع الكروت..."
+              aria-label="البحث في جميع الكروت"
+              inputMode="search"
+            />
+            {searchCode && (
+              <button
+                type="button"
+                className="search-clear-btn"
+                onClick={() => { setSearchCode(""); setSelected(new Set()); }}
+              >
+                مسح
+              </button>
+            )}
+          </div>
+          <div className="search-result-line">
+            {searchCode.trim() ? "عدد النتائج المطابقة: " + filteredCards.length : "إجمالي الكروت المعروضة: " + filteredCards.length}
+            {loadingData ? " — جارٍ تحديث البيانات..." : ""}
+          </div>
+        </section>
+
         {/* الباقات وأرقام الكروت الفعلية */}
         <section className="panel">
           <div className="panel-head">
@@ -1372,77 +1453,6 @@ export default function CardsPage() {
               {loadingData ? 'جارٍ تحميل الكروت...' : 'لا توجد كروت مسجلة ضمن الباقات حاليًا.'}
             </div>
           )}
-        </section>
-
-        {/* الإحصائيات */}
-        <section className="stats-grid">
-          <div className="stat-card">
-            <div className="stat-top">
-              <div>
-                <div className="stat-title">
-                  إجمالي الكروت
-                </div>
-                <div className="stat-value">
-                  {statistics.total}
-                </div>
-              </div>
-
-              <div className="stat-icon">
-                🎫
-              </div>
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-top">
-              <div>
-                <div className="stat-title">
-                  متاح
-                </div>
-                <div className="stat-value">
-                  {statistics.available}
-                </div>
-              </div>
-
-              <div className="stat-icon">
-                🟢
-              </div>
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-top">
-              <div>
-                <div className="stat-title">
-                  مع موزع
-                </div>
-                <div className="stat-value">
-                  {statistics.withDistributor}
-                </div>
-              </div>
-
-              <div className="stat-icon">
-                🟠
-              </div>
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-top">
-              <div>
-                <div className="stat-title">
-                  مباع
-                </div>
-                <div className="stat-value">
-                  {statistics.sold}
-                </div>
-              </div>
-
-              <div className="stat-icon">
-                🔴
-              </div>
-            </div>
-          </div>
         </section>
 
         {/* إضافة كرت واحد */}
@@ -1601,132 +1611,6 @@ export default function CardsPage() {
               </button>
             </div>
           </form>
-        </section>
-
-        {/* التصفية */}
-        <section className="panel">
-          <div className="panel-head">
-            <h3>البحث والتصفية</h3>
-
-            <span className="muted">
-              حسب الباقة والتاريخ
-            </span>
-          </div>
-
-          <div className="filter-box">
-            <div className="filters">
-              <div className="filter-control search-control">
-                <label>بحث برقم الكرت</label>
-
-                <input
-                  value={searchCode}
-                  onChange={(e) => {
-                    setSearchCode(e.target.value);
-                    setSelected(new Set());
-                  }}
-                  placeholder="ابحث بالكود أو جزء منه"
-                  inputMode="text"
-                />
-              </div>
-
-              <div className="filter-control">
-                <label>الحالة</label>
-
-                <select
-                  value={previewStatus}
-                  onChange={(e) => {
-                    setPreviewStatus(e.target.value);
-                    setSelected(new Set());
-                  }}
-                >
-                  <option value="">كل الحالات</option>
-                  <option value="available">متاح</option>
-                  <option value="with_distributor">مع موزع</option>
-                  <option value="sold">مباع</option>
-                </select>
-              </div>
-
-              <div className="filter-control">
-                <label>الباقة</label>
-
-                <select
-                  value={previewPackageId}
-                  onChange={(e) => {
-                    setPreviewPackageId(
-                      e.target.value
-                    );
-                    setSelected(new Set());
-                  }}
-                >
-                  <option value="">
-                    كل الباقات
-                  </option>
-
-                  {packages.map((p) => (
-                    <option
-                      key={p.id}
-                      value={p.id}
-                    >
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="filter-control">
-                <label>التاريخ</label>
-
-                <input
-                  type="date"
-                  value={previewDate}
-                  onChange={(e) => {
-                    setPreviewDate(
-                      e.target.value
-                    );
-                    setSelected(new Set());
-                  }}
-                />
-              </div>
-
-              <button
-                className="clear-btn"
-                type="button"
-                onClick={clearFilters}
-              >
-                إلغاء التصفية
-              </button>
-            </div>
-
-            <div className="filter-summary">
-              <span>
-                النتائج الحالية:{' '}
-                <strong>
-                  {filteredCards.length}
-                </strong>
-              </span>
-
-              {searchCode && (
-                <span>
-                  بحث:{' '}
-                  <strong>
-                    {searchCode}
-                  </strong>
-                </span>
-              )}
-
-              {previewStatus && (
-                <span>
-                  الحالة:{' '}
-                  <strong>
-                    {statusLabel[
-                      previewStatus
-                    ]?.[0] ||
-                      previewStatus}
-                  </strong>
-                </span>
-              )}
-            </div>
-          </div>
         </section>
 
         {/* قائمة الكروت */}
