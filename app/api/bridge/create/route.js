@@ -28,7 +28,7 @@ function normalizeCreated(value) {
   return result;
 }
 
-async function createMikrotikBatch(request, auth, body) {
+async function createMikrotikBatch(auth, body) {
   const count = Number(body.count);
   const length = Number(body.length);
   const prefix = String(body.prefix ?? '').trim();
@@ -166,6 +166,10 @@ async function createMikrotikBatch(request, auth, body) {
 }
 
 async function importMikrotikBatch(auth, body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return json({ error: 'بيانات الحذف غير صالحة' }, 400);
+  }
+
   const batchId = String(body.batch_id || '');
   const packageId = String(body.package_id || '');
 
@@ -203,7 +207,11 @@ export async function POST(request) {
     return importMikrotikBatch(auth, body);
   }
 
-  return createMikrotikBatch(request, auth, body);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return json({ error: 'بيانات الطلب غير صالحة' }, 400);
+  }
+
+  return createMikrotikBatch(auth, body);
 }
 
 export async function DELETE(request) {
