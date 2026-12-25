@@ -14,6 +14,23 @@ const NETWORK_WORDS = [
   'شبكة', 'تواصل', 'الاحباب', 'الأحباب', 'خدمات',
   'الإنترنت', 'الانترنت', 'internet', 'network',
 ];
+const MIKROTIK_PROFILES = [
+  'new 1g-1d-200r',
+  'new 2g-3d-300r',
+  'new 3g-5d-500r',
+  'new 6g-10d-1000r',
+  'new 20g-30d-3000r',
+  'new 30g-30d-5000r',
+  'new 45g-30d-7000r',
+  'مفتوح شهر',
+  'أيام 3',
+  'القروب',
+  'hour-1',
+  'new15',
+  'ساعة 5',
+  '500-1Day',
+];
+
 const MIN_CODE_LENGTH = 4;
 const MAX_CODE_LENGTH = 80;
 
@@ -227,7 +244,7 @@ export default function ImportPdfPage() {
   const [mkLength, setMkLength] = useState('8');
   const [mkPrefix, setMkPrefix] = useState('');
   const [mkType, setMkType] = useState('digits');
-  const [mkProfile, setMkProfile] = useState('');
+  const [mkProfile, setMkProfile] = useState(MIKROTIK_PROFILES[0]);
   const [mkBusy, setMkBusy] = useState(false);
   const [mkError, setMkError] = useState('');
   const [mkResult, setMkResult] = useState(null);
@@ -611,13 +628,25 @@ export default function ImportPdfPage() {
               </div>
             </div>
 
-            <div className="field" style={{ maxWidth: 420 }}>
-              <label>اسم البروفايل في MikroTik User Manager</label>
-              <input value={mkProfile} onChange={(e) => setMkProfile(e.target.value)} placeholder="اكتب اسم البروفايل كما يظهر في الراوتر" dir="ltr" autoComplete="off" disabled={mkBusy} required />
+            <div className="field" style={{ maxWidth: 520 }}>
+              <label>اختر البروفايل الموجود في MikroTik User Manager</label>
+              <select
+                value={mkProfile}
+                onChange={(e) => setMkProfile(e.target.value)}
+                disabled={mkBusy}
+                required
+                style={{ width: '100%', minHeight: 48, fontSize: 15 }}
+              >
+                {MIKROTIK_PROFILES.map((profileName) => (
+                  <option key={profileName} value={profileName}>
+                    {profileName}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="pending-note" style={{ marginBottom: 14 }}>
-              للتجربة الأولى، اترك العدد 1. تأكد من كتابة اسم البروفايل حرفيًا قبل الإنشاء.
+              اختر البروفايل من القائمة كما هو مسجل في الراوتر. الإنشاء تجريبي على MikroTik فقط، ولا يضيف الكروت إلى مخزون الموقع.
             </div>
 
             <button type="submit" className="btn-primary" disabled={mkBusy || !mkProfile.trim()}>
