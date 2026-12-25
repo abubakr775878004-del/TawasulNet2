@@ -643,7 +643,7 @@ export default function ImportPdfPage() {
                 typeof item === 'string'
                   ? item
                   : item?.username || item?.user || item?.name || ''
-              ).filter(Boolean).join('\\n')}
+              ).filter(Boolean).join('\n')}
             </div>
           )}
         </div>
