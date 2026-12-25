@@ -251,6 +251,40 @@ export default function ImportPdfPage() {
   const [mkHistoryError, setMkHistoryError] = useState('');
   const [mkPackageSelections, setMkPackageSelections] = useState({});
   const [mkActionBusy, setMkActionBusy] = useState('');
+  const [mkConnectionState, setMkConnectionState] = useState('checking');
+  const [mkConnectionMessage, setMkConnectionMessage] = useState('');
+  const [mkConnectionCheckedAt, setMkConnectionCheckedAt] = useState(null);
+
+  const checkMikrotikConnection = useCallback(async () => {
+    setMkConnectionState('checking');
+    setMkConnectionMessage('جارٍ فحص اتصال الراوتر...');
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error('انتهت جلسة الدخول. سجّل الدخول من جديد.');
+      }
+      const response = await fetch('/api/bridge/status', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        cache: 'no-store',
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || data?.error) {
+        throw new Error(data?.error || `تعذّر فحص الراوتر (HTTP ${response.status}).`);
+      }
+      setMkConnectionState('connected');
+      setMkConnectionMessage('تم الاتصال بالراوتر بنجاح. يمكنك إنشاء الكروت.');
+      setMkConnectionCheckedAt(new Date().toISOString());
+    } catch (err) {
+      setMkConnectionState('disconnected');
+      setMkConnectionMessage(err?.message || 'تعذّر الوصول إلى الراوتر.');
+      setMkConnectionCheckedAt(new Date().toISOString());
+    }
+  }, []);
+
+  useEffect(() => {
+    checkMikrotikConnection();
+  }, [checkMikrotikConnection]);
 
   useEffect(() => {
     let active = true;
@@ -708,6 +742,63 @@ export default function ImportPdfPage() {
                 تُنشأ الكروت على الراوتر ثم تُحفظ هنا للمراجعة. لن تدخل مخزون الموقع إلا بعد اختيار الباقة والضغط على استيراد.
               </p>
             </div>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 14,
+              flexWrap: 'wrap',
+              padding: '14px 16px',
+              margin: '14px 0 18px',
+              borderRadius: 14,
+              border: `1px solid ${mkConnectionState === 'connected' ? '#86d6b0' : mkConnectionState === 'disconnected' ? '#efb0b0' : 'var(--line)'}`,
+              background: mkConnectionState === 'connected' ? 'rgba(22,163,74,0.07)' : mkConnectionState === 'disconnected' ? 'rgba(220,38,38,0.06)' : 'var(--bg, rgba(127,127,127,0.05))',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 12,
+                  height: 12,
+                  flex: '0 0 12px',
+                  borderRadius: '50%',
+                  background: mkConnectionState === 'connected' ? '#16a34a' : mkConnectionState === 'disconnected' ? '#dc2626' : '#d97706',
+                  boxShadow: mkConnectionState === 'connected' ? '0 0 0 4px rgba(22,163,74,0.12)' : mkConnectionState === 'disconnected' ? '0 0 0 4px rgba(220,38,38,0.10)' : '0 0 0 4px rgba(217,119,6,0.10)',
+                }}
+              />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <strong style={{ fontSize: 14 }}>حالة اتصال الراوتر</strong>
+                  <span style={{
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                    fontSize: 12,
+                    fontWeight: 800,
+                    color: mkConnectionState === 'connected' ? '#15803d' : mkConnectionState === 'disconnected' ? '#b91c1c' : '#a16207',
+                    background: mkConnectionState === 'connected' ? 'rgba(22,163,74,0.12)' : mkConnectionState === 'disconnected' ? 'rgba(220,38,38,0.10)' : 'rgba(217,119,6,0.12)',
+                  }}>
+                    {mkConnectionState === 'connected' ? 'متصل' : mkConnectionState === 'disconnected' ? 'غير متصل' : 'جارٍ الفحص'}
+                  </span>
+                </div>
+                <div className="muted" style={{ fontSize: 12, marginTop: 5, lineHeight: 1.7 }}>
+                  {mkConnectionMessage || 'سيتم التحقق من اتصال MikroTik قبل إنشاء الكروت.'}
+                  {mkConnectionCheckedAt ? ` · آخر فحص: ${formatDate(mkConnectionCheckedAt)}` : ''}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={checkMikrotikConnection}
+              disabled={mkConnectionState === 'checking'}
+              style={{ minWidth: 132, minHeight: 40, whiteSpace: 'nowrap' }}
+            >
+              {mkConnectionState === 'checking' ? 'جارٍ الفحص...' : 'فحص الاتصال'}
+            </button>
           </div>
 
           {mkError && <div className="error-note">{mkError}</div>}
