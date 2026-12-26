@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Sidebar from '../../components/Sidebar';
-import { AdSlotAdmin } from '../../components/AdSlot';
+import AdminProjectUsage from '../../components/AdminProjectUsage';
 import WeeklyWinnerPanel from '../../components/WeeklyWinnerPanel';
 import NotificationBell from '../../components/NotificationBell';
 import { useProfile } from '../../lib/useProfile';
@@ -1351,7 +1351,7 @@ export default function AdminPage() {
           </div>
         </div>
 
-        <AdSlotAdmin />
+        <AdminProjectUsage />
       </div>
     </div>
   );
