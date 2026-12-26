@@ -140,3 +140,8 @@ create policy directory_images_admin_delete
       where p.id = auth.uid() and p.role = 'admin' and p.status = 'active'
     )
   );
+
+-- صلاحيات الجدول: لا وصول مباشر للزوار؛ القراءة العامة تمر عبر API محدود.
+revoke all on table public.distributor_directory from anon;
+grant select, insert, update on table public.distributor_directory to authenticated;
+grant all on table public.distributor_directory to service_role;
