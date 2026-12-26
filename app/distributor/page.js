@@ -6,6 +6,7 @@ import Link from 'next/link';
 import Sidebar from '../../components/Sidebar';
 import WeeklyWinnerPanel from '../../components/WeeklyWinnerPanel';
 import NotificationBell from '../../components/NotificationBell';
+import ShareDirectory from '../../components/ShareDirectory';
 import { useProfile } from '../../lib/useProfile';
 import { supabase } from '../../lib/supabase';
 
@@ -543,6 +544,8 @@ export default function DistributorPage() {
             </div>
           </div>
         </header>
+
+        <ShareDirectory compact />
 
         <section className="weekly-section">
           <WeeklyWinnerPanel />
