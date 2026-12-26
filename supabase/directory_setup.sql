@@ -37,6 +37,9 @@ create policy distributor_directory_owner_insert
   on public.distributor_directory for insert to authenticated
   with check (
     distributor_id = auth.uid()
+    and status = 'pending'
+    and reviewed_by is null
+    and reviewed_at is null
     and exists (
       select 1 from public.profiles p
       where p.id = auth.uid() and p.role = 'distributor'
