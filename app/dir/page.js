@@ -14,7 +14,7 @@ function whatsappNumber(value) {
 }
 
 export default function PublicDirectoryPage() {
-  const [data, setData] = useState({ distributors: [], winners: [] });
+  const [data, setData] = useState({ distributors: [], winners: [], ads: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -25,7 +25,7 @@ export default function PublicDirectoryPage() {
       .then(async (res) => {
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || 'تعذّر تحميل الدليل');
-        if (alive) setData({ distributors: json.distributors || [], winners: json.winners || [] });
+        if (alive) setData({ distributors: json.distributors || [], winners: json.winners || [], ads: json.ads || [] });
       })
       .catch((err) => { if (alive) setError(err.message); })
       .finally(() => { if (alive) setLoading(false); });
@@ -116,6 +116,34 @@ export default function PublicDirectoryPage() {
         ) : <div className="empty-winners"><span>✧</span><strong>ترقبوا إعلان الفائزين</strong><p>لم يتم إعلان نتائج السحب لهذا الأسبوع بعد.</p></div>}
       </section>
 
+
+      {data.ads.length > 0 && (
+        <section className="content-section ads-section" id="local-ads">
+          <div className="section-heading">
+            <div><span className="section-kicker">إعلانات شركائنا</span><h2>إعلانات محلية مميزة</h2><p>اكتشف عروض وخدمات المحلات والأنشطة التجارية.</p></div>
+            <span className="heading-decoration">✧</span>
+          </div>
+          <div className="ads-grid">
+            {data.ads.map((ad) => (
+              <article className="local-ad-card" key={ad.id}>
+                {ad.image_url && <img src={ad.image_url} alt={ad.business_name} />}
+                <div className="local-ad-content">
+                  <span className="ad-label">إعلان محلي</span>
+                  <h3>{ad.title}</h3>
+                  <strong>{ad.business_name}</strong>
+                  {ad.description && <p>{ad.description}</p>}
+                  <div className="local-ad-actions">
+                    {ad.phone && <a href={'tel:' + ad.phone}>اتصال</a>}
+                    {ad.whatsapp && <a href={'https://wa.me/' + whatsappNumber(ad.whatsapp)} target="_blank" rel="noreferrer">واتساب</a>}
+                    {ad.target_url && <a href={ad.target_url} target="_blank" rel="noreferrer">التفاصيل ↗</a>}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="content-section distributor-section" id="distributors">
         <div className="section-heading">
           <div><span className="section-kicker">قريب منك دائمًا</span><h2>اعثر على موزع معتمد</h2><p>ابحث باسم المحل أو المنطقة أو اسم الموزع للوصول إلى أقرب نقطة بيع.</p></div>
@@ -166,6 +194,21 @@ export default function PublicDirectoryPage() {
 
       <style jsx>{`
         *{box-sizing:border-box}
+
+        .ads-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+        .local-ad-card{overflow:hidden;border:1px solid #ead9ae;border-radius:16px;background:#fff;box-shadow:0 9px 26px #172b4d0a}
+        .local-ad-card>img{display:block;width:100%;height:155px;object-fit:cover;background:#eef2f7}
+        .local-ad-content{padding:15px}
+        .ad-label{display:inline-block;padding:5px 8px;border-radius:6px;background:#fff3d2;color:#946b17;font-size:9px;font-weight:900}
+        .local-ad-content h3{font-size:16px;color:#152f50;margin:9px 0 5px}
+        .local-ad-content>strong{font-size:11px;color:#b0872c}
+        .local-ad-content p{font-size:11px;color:#74839a;line-height:1.8}
+        .local-ad-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+        .local-ad-actions a{flex:1;text-align:center;padding:9px 7px;border-radius:8px;background:#edf3fa;color:#174477;text-decoration:none;font-size:10px;font-weight:900}
+        .local-ad-actions a:nth-child(2){background:#e9f6ee;color:#16734a}
+        @media(max-width:760px){.ads-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.local-ad-card>img{height:120px}.local-ad-content{padding:11px}.local-ad-content h3{font-size:13px}}
+        @media(max-width:390px){.ads-grid{grid-template-columns:1fr}.local-ad-card>img{height:175px}}
+
         .directory{min-height:100vh;background:#f6f7fa;color:#172b49;font-family:Arial,system-ui,sans-serif;overflow:hidden}
         .topbar{height:76px;max-width:1200px;margin:auto;padding:0 26px;display:flex;align-items:center;justify-content:space-between;gap:24px;background:#fff}
         .brand,.footer-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#102747}
@@ -186,7 +229,7 @@ export default function PublicDirectoryPage() {
         .hero-bottom{max-width:1150px;margin:auto;padding:0 30px 20px;display:flex;align-items:center;gap:13px;color:#8298b3;font-size:9px;position:relative;z-index:1}.bottom-line{height:1px;background:#ffffff20;flex:1}
         .network-strip{max-width:1090px;margin:24px auto 0;padding:17px 21px;background:#fff;border:1px solid #e7ebf1;border-radius:14px;display:flex;align-items:center;gap:13px;box-shadow:0 8px 25px #14213d08}.network-symbol{width:42px;height:42px;border-radius:12px;background:#edf2f8;color:#193c65;display:grid;place-items:center;font-size:27px}.network-copy{flex:1}.network-copy strong,.network-copy small{display:block}.network-copy strong{font-size:12px}.network-copy small{font-size:10px;color:#8a96a7;margin-top:5px}.network-strip>a{background:#102e54;color:#fff;padding:12px 17px;border-radius:9px;text-decoration:none;font-size:11px;font-weight:900}.network-strip>a span{color:#edc96c;margin-right:9px}
         .content-section{max-width:1090px;margin:64px auto;padding:0 20px}.section-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}.section-kicker{color:#b18a36;font-size:10px;font-weight:900;letter-spacing:.4px}.section-heading h2{font-size:27px;margin:8px 0;color:#122b4c;font-weight:900}.section-heading p{font-size:11px;color:#8490a1;margin:0;line-height:1.8}.heading-decoration{font-size:40px;color:#d5b25e}
-        .winner-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;align-items:stretch}.winner-card{background:#fff;border:1px solid #e8ebf0;border-radius:17px;padding:21px 22px 23px;text-align:center;position:relative;overflow:hidden;box-shadow:0 9px 27px #14213d08}.winner-card:before{content:'';height:4px;position:absolute;inset:0 0 auto;background:#bdc6d1}.winner-1{border-color:#e7d6a8;box-shadow:0 12px 32px #b18a3615;transform:translateY(-7px)}.winner-1:before{background:linear-gradient(90deg,#d5a53e,#f3d985,#d5a53e)}.winner-3:before{background:#c78a55}.winner-topline{display:flex;justify-content:space-between;align-items:center}.winner-rank{font-size:10px;color:#9a7c3b;font-weight:900}.winner-medal{font-size:27px}.winner-avatar{width:55px;height:55px;border-radius:50%;margin:13px auto 10px;background:linear-gradient(145deg,#f4e8c7,#e5d4a8);display:grid;place-items:center;color:#6b5121;font-size:22px;font-weight:900;border:4px solid #fff;box-shadow:0 0 0 1px #eadcb9}.winner-2 .winner-avatar{background:linear-gradient(145deg,#e9edf2,#cbd4df);color:#586577;box-shadow:0 0 0 1px #dce2e9}.winner-3 .winner-avatar{background:linear-gradient(145deg,#f2dfd0,#d7b49a);color:#815b3f;box-shadow:0 0 0 1px #e8d2c2}.winner-card h3{font-size:17px;color:#162f50;margin:7px 0}.winner-card p{font-size:10px;color:#8994a4;margin:0 0 5px}.winner-distributor{font-size:11px;color:#b18a36}.winner-shine{position:absolute;width:110px;height:110px;border:1px solid #d7b85c18;border-radius:50%;bottom:-75px;left:-40px}
+        .winner-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;align-items:stretch}.winner-card{background:#fff;border:1px solid #e8ebf0;border-radius:17px;padding:21px 22px 23px;text-align:center;position:relative;overflow:hidden;box-shadow:0 9px 27px #14213d08}.winner-card:before{content:'';height:4px;position:absolute;inset:0 0 auto;background:#bdc6d1}.winner-1{border:2px solid #e6bd50;background:linear-gradient(155deg,#fffdf5,#fff7df);box-shadow:0 15px 38px #c99b3028;transform:translateY(-9px)}.winner-1:before{height:6px;background:linear-gradient(90deg,#c58d22,#ffe28a,#c58d22)}.winner-3:before{background:#c78a55}.winner-topline{display:flex;justify-content:space-between;align-items:center}.winner-rank{font-size:10px;color:#9a7c3b;font-weight:900}.winner-medal{font-size:27px}.winner-avatar{width:55px;height:55px;border-radius:50%;margin:13px auto 10px;background:linear-gradient(145deg,#f4e8c7,#e5d4a8);display:grid;place-items:center;color:#6b5121;font-size:22px;font-weight:900;border:4px solid #fff;box-shadow:0 0 0 1px #eadcb9}.winner-2{background:linear-gradient(155deg,#fff,#f0f3f7);border-color:#c7d0dc}.winner-2 .winner-avatar{background:linear-gradient(145deg,#f5f7fa,#cbd4df);color:#586577;box-shadow:0 0 0 1px #c2ccd8}.winner-3{background:linear-gradient(155deg,#fff,#fbf0e8);border-color:#d9b092}.winner-3 .winner-avatar{background:linear-gradient(145deg,#f8e8dc,#d7b49a);color:#815b3f;box-shadow:0 0 0 1px #d8b095}.winner-card h3{font-size:17px;color:#162f50;margin:7px 0}.winner-card p{font-size:10px;color:#8994a4;margin:0 0 5px}.winner-distributor{font-size:11px;color:#b18a36}.winner-shine{position:absolute;width:110px;height:110px;border:1px solid #d7b85c18;border-radius:50%;bottom:-75px;left:-40px}
         .empty-winners,.empty-state{background:#fff;border:1px dashed #d9e0e9;padding:30px 18px;border-radius:14px;text-align:center;color:#7d899a;font-size:12px}.empty-winners>span{display:block;font-size:27px;color:#c6a14d}.empty-winners strong{display:block;color:#243c5c;margin-top:8px}.empty-winners p{margin:7px 0 0;font-size:11px}.distributor-section{margin-top:72px}.search-wrap{height:53px;max-width:560px;background:#fff;border:1px solid #e0e6ee;border-radius:12px;display:flex;align-items:center;padding:0 14px;margin:25px 0;box-shadow:0 5px 17px #172b4d06}.search-icon{font-size:25px;color:#9ba8b8}.search-wrap input{border:0;outline:0;background:transparent;width:100%;padding:10px 12px;font-size:12px;color:#1b2d48;font-family:inherit}.search-wrap input::placeholder{color:#a0aab8}.search-hint{font-size:10px;color:#b18a36;font-weight:900}
         .dealer-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}.dealer-card{background:#fff;border:1px solid #e7ebf1;border-radius:15px;overflow:hidden;box-shadow:0 8px 24px #172b4d08;transition:transform .2s,box-shadow .2s}.dealer-card:hover{transform:translateY(-3px);box-shadow:0 13px 30px #172b4d12}.dealer-visual{height:165px;position:relative;background:#102b50}.dealer-image,.dealer-placeholder{width:100%;height:100%;object-fit:cover}.dealer-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 20%,#28517b,#0d284c 70%);color:#eac76e}.dealer-placeholder span{font-size:30px;font-weight:900}.dealer-placeholder small{font-size:9px;color:#c2d0e0;margin-top:5px}.approved-label{position:absolute;top:12px;right:12px;padding:7px 9px;border-radius:7px;background:#fff;color:#187452;font-size:9px;font-weight:900;display:flex;align-items:center;gap:7px;box-shadow:0 3px 12px #0002}.approved-label i{width:6px;height:6px;background:#1c9b6a;box-shadow:0 0 0 3px #1c9b6a20}
         .dealer-info{padding:16px}.dealer-info h3{font-size:16px;margin:0 0 8px;color:#142d4e}.dealer-person,.dealer-area{font-size:10px;color:#7e8a9c;margin:7px 0}.dealer-area span{color:#b18a36;font-size:15px;margin-left:6px}.dealer-actions{display:flex;gap:8px;margin-top:15px}.dealer-actions a{flex:1;text-align:center;text-decoration:none;padding:10px 7px;border-radius:8px;font-size:10px;font-weight:900}.dealer-actions a span{margin-left:5px}.call-action{background:#edf2f8;color:#24496f}.whatsapp-action{background:#e9f6ee;color:#16734a}
