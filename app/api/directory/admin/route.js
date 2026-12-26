@@ -79,6 +79,16 @@ export async function PATCH(request) {
     return json({ error: 'اسم مكان البيع والمنطقة ورقم الهاتف يجب أن تكون صحيحة' }, 400);
   }
 
+  if (status === 'approved') {
+    const { data: existing, error: lookupError } = await auth.db
+      .from('distributor_directory')
+      .select('public_consent')
+      .eq('id', id)
+      .maybeSingle();
+    if (lookupError || !existing) return json({ error: 'طلب الدليل غير موجود' }, 404);
+    if (existing.public_consent !== true) return json({ error: 'لا يمكن النشر قبل موافقة الموزع الصريحة' }, 403);
+  }
+
   const { data, error } = await auth.db
     .from('distributor_directory')
     .update({
