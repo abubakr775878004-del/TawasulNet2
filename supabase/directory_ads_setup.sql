@@ -38,11 +38,11 @@ create policy directory_ads_admin_all
   ));
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('directory-ads', 'directory-ads', false, 5242880,
+values ('directory-ads', 'directory-ads', false, 15728640,
         array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do update
 set public = false,
-    file_size_limit = 5242880,
+    file_size_limit = 15728640,
     allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];
 
 drop policy if exists directory_ads_admin_upload on storage.objects;
