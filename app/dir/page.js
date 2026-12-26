@@ -56,7 +56,7 @@ export default function PublicDirectoryPage() {
           <a href="#winners">الفائزون</a>
           <a href="#distributors">الموزعون</a>
         </nav>
-        <a className="login-link" href="/login">دخول الموزعين <span>←</span></a>
+        <a className="login-link" href="/">دخول الموزعين <span>←</span></a>
       </header>
 
       <section className="hero" id="home">
