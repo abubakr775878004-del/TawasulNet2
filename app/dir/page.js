@@ -6,6 +6,14 @@ const WHATSAPP_CHANNEL = 'https://whatsapp.com/channel/0029Vb0mRnQ6xCSIdsTNHg0m'
 const NETWORK_STATUS = 'http://t.net/status.html';
 const NETWORK_IP = 'http://10.0.0.1';
 
+function whatsappNumber(value) {
+  let number = String(value || '').replace(/[^0-9]/g, '');
+  if (number.startsWith('00')) number = number.slice(2);
+  if (number.startsWith('0')) number = '967' + number.slice(1);
+  else if (number.startsWith('7') && number.length === 9) number = '967' + number;
+  return number;
+}
+
 export default function PublicDirectoryPage() {
   const [data, setData] = useState({ distributors: [], winners: [] });
   const [loading, setLoading] = useState(true);
@@ -90,7 +98,7 @@ export default function PublicDirectoryPage() {
                   <p className="dealer-area">⌖ {dealer.area}</p>
                   <div className="dealer-actions">
                     <a href={`tel:${dealer.phone}`}>اتصال</a>
-                    <a href={`https://wa.me/${dealer.phone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer">واتساب</a>
+                    <a href={`https://wa.me/${whatsappNumber(dealer.phone)}`} target="_blank" rel="noreferrer">واتساب</a>
                   </div>
                 </div>
               </article>
