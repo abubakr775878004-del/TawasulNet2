@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Sidebar from '../../../components/Sidebar';
 import { useProfile } from '../../../lib/useProfile';
 import { supabase } from '../../../lib/supabase';
+import ShareDirectory from '../../../components/ShareDirectory';
 
 const BUCKET = 'distributor-directory';
 
@@ -81,6 +82,7 @@ export default function DistributorDirectoryPage() {
         <span className="kicker">دليل شبكة تواصل</span>
         <h1>بيانات مكان البيع</h1>
         <p className="intro">أضف بيانات المحل أو مكان بيع الكروت ليتمكن العملاء من الوصول إليك. يمكنك استخدام اسم المحل أو البقالة أو المكتب أو حتى نقطة بيع مستقلة.</p>
+        <ShareDirectory compact />
         {current && <div className={`status status-${current.status}`}>حالة طلبك: {({pending:'قيد المراجعة',approved:'معتمد',rejected:'مرفوض',suspended:'موقوف'})[current.status] || current.status}{current.admin_note ? ` — ملاحظة الإدارة: ${current.admin_note}` : ''}</div>}
         {message && <div className="notice">{message}</div>}
         <form onSubmit={save}>
