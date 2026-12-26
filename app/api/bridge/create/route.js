@@ -232,8 +232,57 @@ export async function DELETE(request) {
   const batchId = String(body.batch_id || '');
   const cardId = String(body.card_id || '');
 
-  if (!batchId || !cardId) {
-    return json({ error: 'معرّف الدفعة أو الكرت مفقود' }, 400);
+  if (!batchId) {
+    return json({ error: 'معرّف الدفعة مفقود' }, 400);
+  }
+
+  // حذف الدفعة من سجل الموقع فقط، مع حماية كروت المخزون المستوردة.
+  if (body.action === 'delete_batch') {
+    const { data: cards, error: cardsError } = await auth.adminClient
+      .from('mikrotik_generated_cards')
+      .select('id, status, inventory_card_id')
+      .eq('batch_id', batchId);
+
+    if (cardsError) {
+      return json({ error: cardsError.message || 'تعذّر التحقق من كروت الدفعة' }, 400);
+    }
+
+    const importedCards = (cards || []).filter((card) =>
+      card.status === 'imported' || Boolean(card.inventory_card_id)
+    );
+
+    if (importedCards.length > 0) {
+      return json({
+        error: 'لا يمكن حذف هذه الدفعة لأنها تحتوي كروت سبق استيرادها إلى مخزون الموقع. لم يتم حذف أي شيء.',
+        imported_count: importedCards.length,
+      }, 409);
+    }
+
+    const { data: deletedBatch, error: deleteError } = await auth.adminClient
+      .from('mikrotik_card_batches')
+      .delete()
+      .eq('id', batchId)
+      .select('id')
+      .maybeSingle();
+
+    if (deleteError) {
+      return json({ error: deleteError.message || 'تعذّر حذف الدفعة من سجل الموقع' }, 400);
+    }
+
+    if (!deletedBatch) {
+      return json({ error: 'الدفعة غير موجودة أو سبق حذفها' }, 404);
+    }
+
+    return json({
+      success: true,
+      batch_id: deletedBatch.id,
+      deleted_cards: (cards || []).length,
+      scope: 'website_review_only',
+    });
+  }
+
+  if (!cardId) {
+    return json({ error: 'معرّف الكرت مفقود' }, 400);
   }
 
   const { data, error } = await auth.adminClient
