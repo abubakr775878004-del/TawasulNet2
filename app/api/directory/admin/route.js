@@ -68,13 +68,24 @@ export async function PATCH(request) {
   const id = String(body.id || '');
   const status = String(body.status || '');
   const admin_note = String(body.admin_note || '').trim().slice(0, 500) || null;
+  const shop_name = String(body.shop_name || '').trim();
+  const area = String(body.area || '').trim();
+  const phone = String(body.phone || '').trim();
+  const distributor_name = String(body.distributor_name || '').trim() || null;
   if (!id || !['approved', 'rejected', 'suspended', 'pending'].includes(status)) {
     return json({ error: 'بيانات المراجعة غير صالحة' }, 400);
+  }
+  if (shop_name.length < 2 || shop_name.length > 120 || area.length < 2 || area.length > 120 || phone.length < 5 || phone.length > 30) {
+    return json({ error: 'اسم مكان البيع والمنطقة ورقم الهاتف يجب أن تكون صحيحة' }, 400);
   }
 
   const { data, error } = await auth.db
     .from('distributor_directory')
     .update({
+      distributor_name,
+      shop_name,
+      area,
+      phone,
       status,
       admin_note,
       reviewed_by: auth.profile.id,
