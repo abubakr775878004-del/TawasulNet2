@@ -44,6 +44,25 @@ export async function GET() {
       return { ...row, image_url };
     }));
 
+    const now = new Date().toISOString();
+    const { data: adRows, error: adsError } = await db
+      .from('directory_ads')
+      .select('id, title, business_name, description, image_path, phone, whatsapp, target_url, starts_at, ends_at')
+      .eq('is_active', true)
+      .lte('starts_at', now)
+      .gt('ends_at', now)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: false });
+
+    const ads = adsError ? [] : await Promise.all((adRows || []).map(async (ad) => {
+      let image_url = null;
+      if (ad.image_path) {
+        const { data: signed } = await db.storage.from('directory-ads').createSignedUrl(ad.image_path, 60 * 20);
+        image_url = signed?.signedUrl || null;
+      }
+      return { ...ad, image_url };
+    }));
+
     let winners = [];
     const { data: weekKey, error: weekError } = await db.rpc('get_weekly_draw_friday');
     if (!weekError && weekKey) {
@@ -58,7 +77,7 @@ export async function GET() {
       if (!winnersError) winners = data || [];
     }
 
-    return response({ distributors, winners });
+    return response({ distributors, winners, ads });
   } catch (error) {
     console.error('Public directory error:', error);
     return response({ error: 'حدث خطأ أثناء تحميل الدليل' }, 500);
