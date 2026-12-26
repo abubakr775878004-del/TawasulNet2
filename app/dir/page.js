@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 
 const WHATSAPP_CHANNEL = 'https://whatsapp.com/channel/0029Vb0mRnQ6xCSIdsTNHg0m';
 const NETWORK_STATUS = 'http://t.net/status.html';
-const NETWORK_IP = 'http://10.0.0.1';
 
 function whatsappNumber(value) {
   let number = String(value || '').replace(/[^0-9]/g, '');
@@ -42,63 +41,107 @@ export default function PublicDirectoryPage() {
   }, [data.distributors, search]);
 
   const medals = ['🥇', '🥈', '🥉'];
-  const medalColors = ['#f4c542', '#c4cbd4', '#c78a55'];
+  const medalColors = ['#e9bd55', '#aeb9c8', '#c78a55'];
+  const ranks = ['المركز الأول', 'المركز الثاني', 'المركز الثالث'];
 
   return (
     <main className="directory" dir="rtl">
-      <header className="hero">
-        <div className="hero-inner">
-          <div className="brand-mark">تواصل<span>NET</span></div>
-          <div className="eyebrow">شبكة تواصل • دليل الخدمة والعملاء</div>
-          <h1>دائمًا أقرب إليك</h1>
-          <p>اعثر على أقرب مكان لشراء كروت تواصل، وتابع أسماء الفائزين في السحب الأسبوعي.</p>
-          <div className="hero-actions">
-            <a href="#distributors" className="primary-link">اعثر على موزع</a>
-            <a href={WHATSAPP_CHANNEL} target="_blank" rel="noreferrer" className="outline-link">قناة واتساب الرسمية ↗</a>
-          </div>
-          <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
-        </div>
+      <header className="topbar">
+        <a className="brand" href="#home" aria-label="شبكة تواصل - الرئيسية">
+          <span className="brand-symbol">ت</span>
+          <span className="brand-copy"><strong>شبكة تواصل</strong><small>معك أينما كنت</small></span>
+        </a>
+        <nav className="main-nav" aria-label="التنقل الرئيسي">
+          <a href="#home">الرئيسية</a>
+          <a href="#winners">الفائزون</a>
+          <a href="#distributors">الموزعون</a>
+        </nav>
+        <a className="login-link" href="/login">دخول الموزعين <span>←</span></a>
       </header>
 
-      <section className="network-strip">
-        <div><span className="network-icon">◉</span><div><strong>بوابة شبكة تواصل</strong><small>روابط الدخول إلى صفحة الشبكة</small></div></div>
-        <a href={NETWORK_STATUS} target="_blank" rel="noreferrer">فتح صفحة الشبكة <b>↗</b></a>
-        <a href={NETWORK_IP} target="_blank" rel="noreferrer">الدخول عبر IP اليدوي <b>↗</b></a>
+      <section className="hero" id="home">
+        <div className="hero-glow glow-one" />
+        <div className="hero-glow glow-two" />
+        <div className="hero-inner">
+          <div className="hero-copy">
+            <span className="hero-kicker"><i /> بوابتك إلى شبكة تواصل</span>
+            <h1>شبكة أقرب إليك،<br /><em>وخدمة تستحقها.</em></h1>
+            <p>اكتشف أماكن بيع كروت تواصل المعتمدة بالقرب منك، وتابع الفائزين في السحب الأسبوعي بكل سهولة.</p>
+            <div className="hero-actions">
+              <a className="gold-button" href="#distributors">اكتشف نقاط البيع <span>←</span></a>
+              <a className="ghost-button" href="#winners">شاهد الفائزين</a>
+            </div>
+            <div className="hero-note"><span className="note-check">✓</span> دليل موثوق لنقاط البيع المعتمدة</div>
+          </div>
+          <div className="hero-art" aria-hidden="true">
+            <div className="art-ring ring-a" />
+            <div className="art-ring ring-b" />
+            <div className="art-card">
+              <div className="art-card-top"><span className="art-dot" /><span>TAWASUL NETWORK</span></div>
+              <div className="art-logo">تواصل</div>
+              <div className="art-line" />
+              <div className="art-bottom"><span>اتصالك أسهل</span><b>NET</b></div>
+            </div>
+            <span className="floating-star star-a">✦</span>
+            <span className="floating-star star-b">✧</span>
+          </div>
+        </div>
+        <div className="hero-bottom"><span>شبكة تواصل</span><span className="bottom-line" /><span>خدمتكم أقرب، وتجربتكم أفضل</span></div>
       </section>
 
-      <section className="content-section winners-section">
-        <div className="section-heading"><div><span className="section-kicker">أبطال الأسبوع</span><h2>الفائزون الثلاثة</h2></div><span className="heading-symbol">✦</span></div>
+      <section className="network-strip" aria-label="بوابة الشبكة">
+        <div className="network-symbol">⌁</div>
+        <div className="network-copy"><strong>بوابة شبكة تواصل</strong><small>للدخول إلى صفحة حالة الشبكة</small></div>
+        <a href={NETWORK_STATUS} target="_blank" rel="noreferrer">فتح صفحة الشبكة <span>↗</span></a>
+      </section>
+
+      <section className="content-section winners-section" id="winners">
+        <div className="section-heading">
+          <div><span className="section-kicker">لحظات تستحق الاحتفال</span><h2>الفائزون هذا الأسبوع</h2><p>نحتفي بالفائزين ونشارككم فرحة الفوز.</p></div>
+          <span className="heading-decoration">✦</span>
+        </div>
         {data.winners.length ? (
           <div className="winner-grid">
             {data.winners.slice(0, 3).map((winner, index) => (
-              <article className={`winner-card winner-${index + 1}`} key={winner.id}>
-                <div className="winner-medal" style={{ color: medalColors[index] }}>{medals[index]}</div>
-                <span className="winner-rank">{['المركز الأول','المركز الثاني','المركز الثالث'][index]}</span>
+              <article className={'winner-card winner-' + (index + 1)} key={winner.id}>
+                <div className="winner-topline"><span className="winner-rank">{ranks[index]}</span><span className="winner-medal" style={{ color: medalColors[index] }}>{medals[index]}</span></div>
+                <div className="winner-avatar">{String(winner.customer_name || 'ف').trim().charAt(0)}</div>
                 <h3>{winner.customer_name || 'فائز شبكة تواصل'}</h3>
-                <p>عن طريق الموزع: <strong>{winner.distributor_name || '—'}</strong></p>
+                <p>عن طريق الموزع</p>
+                <strong className="winner-distributor">{winner.distributor_name || '—'}</strong>
+                <div className="winner-shine" />
               </article>
             ))}
           </div>
-        ) : <div className="empty-winners">⏳ لم يتم إعلان نتائج السحب لهذا الأسبوع بعد. ترقبوا الفائزين هنا.</div>}
+        ) : <div className="empty-winners"><span>✧</span><strong>ترقبوا إعلان الفائزين</strong><p>لم يتم إعلان نتائج السحب لهذا الأسبوع بعد.</p></div>}
       </section>
 
       <section className="content-section distributor-section" id="distributors">
-        <div className="section-heading"><div><span className="section-kicker">نقاط البيع المعتمدة</span><h2>أماكن بيع كروت تواصل</h2><p>ابحث باسم المحل أو المنطقة أو اسم الموزع.</p></div><span className="heading-symbol">⌖</span></div>
-        <div className="search-wrap"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث عن محل أو منطقة..." aria-label="البحث عن موزع" /></div>
+        <div className="section-heading">
+          <div><span className="section-kicker">قريب منك دائمًا</span><h2>اعثر على موزع معتمد</h2><p>ابحث باسم المحل أو المنطقة أو اسم الموزع للوصول إلى أقرب نقطة بيع.</p></div>
+          <span className="heading-decoration">⌖</span>
+        </div>
+        <label className="search-wrap">
+          <span className="search-icon">⌕</span>
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="اكتب اسم المحل أو المنطقة..." aria-label="البحث عن موزع" />
+          <span className="search-hint">بحث</span>
+        </label>
         {loading ? <div className="empty-state">جاري تحميل الدليل...</div> :
           error ? <div className="empty-state error">{error}</div> :
           filtered.length ? <div className="dealer-grid">
             {filtered.map((dealer) => (
               <article className="dealer-card" key={dealer.id}>
-                {dealer.image_url ? <img className="dealer-image" src={dealer.image_url} alt={dealer.shop_name} /> : <div className="dealer-placeholder">تواصل</div>}
+                <div className="dealer-visual">
+                  {dealer.image_url ? <img className="dealer-image" src={dealer.image_url} alt={dealer.shop_name} /> : <div className="dealer-placeholder"><span>تواصل</span><small>نقطة بيع معتمدة</small></div>}
+                  <span className="approved-label"><i /> معتمد</span>
+                </div>
                 <div className="dealer-info">
-                  <span className="approved-label">✓ نقطة بيع معتمدة</span>
                   <h3>{dealer.shop_name}</h3>
                   {dealer.distributor_name && <p className="dealer-person">الموزع: {dealer.distributor_name}</p>}
-                  <p className="dealer-area">⌖ {dealer.area}</p>
+                  <p className="dealer-area"><span>⌖</span>{dealer.area}</p>
                   <div className="dealer-actions">
-                    <a href={`tel:${dealer.phone}`}>اتصال</a>
-                    <a href={`https://wa.me/${whatsappNumber(dealer.phone)}`} target="_blank" rel="noreferrer">واتساب</a>
+                    <a href={'tel:' + dealer.phone} className="call-action"><span>☎</span> اتصال</a>
+                    <a href={'https://wa.me/' + whatsappNumber(dealer.phone)} target="_blank" rel="noreferrer" className="whatsapp-action"><span>◉</span> واتساب</a>
                   </div>
                 </div>
               </article>
@@ -106,16 +149,52 @@ export default function PublicDirectoryPage() {
           </div> : <div className="empty-state">{search ? 'لا توجد نتائج مطابقة لبحثك.' : 'سيتم عرض أماكن البيع بعد اعتمادها من الإدارة.'}</div>}
       </section>
 
+      <section className="channel-banner">
+        <div className="channel-icon">◉</div>
+        <div><span>ابقَ على تواصل</span><h2>تابع أخبار شبكة تواصل أولًا بأول</h2><p>انضم إلى قناتنا الرسمية لتصلك آخر الأخبار والإعلانات.</p></div>
+        <a href={WHATSAPP_CHANNEL} target="_blank" rel="noreferrer">قناة واتساب الرسمية <span>↗</span></a>
+      </section>
+
       <footer className="footer">
-        <div className="footer-brand">شبكة تواصل</div>
-        <p>خدمتكم أقرب، وتجربتكم أفضل.</p>
-        <a href={WHATSAPP_CHANNEL} target="_blank" rel="noreferrer">تابعوا قناة تواصل الرسمية على واتساب ↗</a>
-        <small>© {new Date().getFullYear()} شبكة تواصل</small>
+        <div className="footer-main">
+          <a className="footer-brand" href="#home"><span>ت</span><b>شبكة تواصل</b></a>
+          <p>خدمتكم أقرب، وتجربتكم أفضل.</p>
+          <a className="footer-channel" href={WHATSAPP_CHANNEL} target="_blank" rel="noreferrer">قناة تواصل الرسمية على واتساب ↗</a>
+        </div>
+        <div className="footer-bottom"><span>© {new Date().getFullYear()} شبكة تواصل. جميع الحقوق محفوظة.</span><a href="#home">العودة للأعلى ↑</a></div>
       </footer>
 
-      <style jsx>{`
-        *{box-sizing:border-box}.directory{min-height:100vh;background:#f5f7fb;color:#14213d;font-family:Arial,system-ui,sans-serif}.hero{background:linear-gradient(118deg,#071b3c,#102f60 62%,#173f70);color:#fff;overflow:hidden;position:relative}.hero-inner{max-width:1120px;margin:auto;padding:44px 24px 58px;position:relative;min-height:310px}.brand-mark{font-size:21px;font-weight:900;letter-spacing:.3px}.brand-mark span{font-size:10px;color:#e9bd55;margin-right:7px;letter-spacing:2px}.eyebrow{color:#e6c66e;font-size:12px;font-weight:800;margin-top:40px}.hero h1{font-size:clamp(32px,5vw,54px);margin:10px 0 12px;font-weight:900}.hero p{color:#d7e2f2;max-width:580px;line-height:1.9;font-size:15px}.hero-actions{display:flex;gap:11px;flex-wrap:wrap;margin-top:23px}.hero-actions a{padding:12px 19px;border-radius:11px;text-decoration:none;font-weight:800;font-size:13px}.primary-link{background:#e8bd55;color:#14213d}.outline-link{border:1px solid #7892b4;color:#fff}.hero-orbit{position:absolute;border:1px solid rgba(235,198,103,.18);border-radius:50%;pointer-events:none}.orbit-one{width:390px;height:390px;left:-80px;top:5px}.orbit-two{width:280px;height:280px;left:-25px;top:60px}.network-strip{max-width:1120px;margin:22px auto 0;padding:17px 20px;background:#fff;border:1px solid #e5eaf2;border-radius:15px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;box-shadow:0 8px 24px #14213d0a}.network-strip>div{display:flex;align-items:center;gap:10px;flex:1;min-width:180px}.network-icon{width:38px;height:38px;border-radius:11px;background:#eaf1fb;color:#164078;display:grid;place-items:center;font-size:22px}.network-strip strong,.network-strip small{display:block}.network-strip strong{font-size:13px}.network-strip small{font-size:11px;color:#78869b;margin-top:4px}.network-strip>a{padding:10px 13px;background:#f2f6fc;border-radius:9px;color:#174477;text-decoration:none;font-weight:800;font-size:11px}.content-section{max-width:1120px;margin:45px auto;padding:0 24px}.section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}.section-kicker{color:#b0872c;font-size:11px;font-weight:900}.section-heading h2{font-size:25px;margin:6px 0;color:#102747}.section-heading p{font-size:12px;color:#75839a;margin:0}.heading-symbol{font-size:35px;color:#d5ac4b}.winner-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.winner-card{background:#fff;border:1px solid #e8eaf0;border-radius:17px;padding:22px;box-shadow:0 8px 24px #172b4d09;position:relative;overflow:hidden}.winner-card:before{content:'';position:absolute;inset:0 0 auto;height:4px;background:#c4cbd4}.winner-1:before{background:#e8bd55}.winner-3:before{background:#c78a55}.winner-medal{font-size:29px}.winner-rank{font-size:11px;color:#9a7b35;font-weight:900;display:block;margin-top:12px}.winner-card h3{font-size:19px;margin:7px 0;color:#142a49}.winner-card p{font-size:11px;color:#7b8798;margin:0}.empty-winners,.empty-state{background:#fff;border:1px dashed #d4dce8;padding:24px;border-radius:14px;text-align:center;color:#77859a;font-size:13px}.distributor-section{margin-top:55px}.search-wrap{height:48px;max-width:520px;background:#fff;border:1px solid #dfe6f0;border-radius:12px;display:flex;align-items:center;padding:0 14px;margin:22px 0}.search-wrap span{font-size:24px;color:#9aa8bb}.search-wrap input{border:0;outline:0;background:transparent;width:100%;padding:10px;font-size:13px;color:#1b2d48}.dealer-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.dealer-card{background:#fff;border:1px solid #e7ebf2;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px #172b4d08}.dealer-image,.dealer-placeholder{width:100%;height:165px;object-fit:cover}.dealer-placeholder{display:grid;place-items:center;background:linear-gradient(135deg,#0b2449,#1c4779);color:#e8bd55;font-size:30px;font-weight:900}.dealer-info{padding:15px}.approved-label{color:#16805c;font-size:10px;font-weight:900}.dealer-info h3{font-size:17px;margin:7px 0;color:#142a49}.dealer-person,.dealer-area{font-size:11px;color:#78869b;margin:6px 0}.dealer-actions{display:flex;gap:8px;margin-top:14px}.dealer-actions a{flex:1;text-align:center;text-decoration:none;padding:10px;border-radius:9px;background:#edf3fb;color:#174477;font-size:11px;font-weight:900}.dealer-actions a:last-child{background:#e8f6ee;color:#147447}.error{color:#b42318}.footer{background:#081d3b;color:#fff;text-align:center;padding:35px 18px;margin-top:65px}.footer-brand{font-size:20px;font-weight:900}.footer p{font-size:12px;color:#c5d2e4}.footer a{display:inline-block;color:#e8bd55;text-decoration:none;font-size:12px;font-weight:800;margin:8px}.footer small{display:block;color:#8fa3bd;margin-top:20px;font-size:10px}@media(max-width:760px){.hero-inner{padding:30px 18px 42px;min-height:300px}.eyebrow{margin-top:35px}.hero p{font-size:13px}.network-strip{margin:14px 12px 0;padding:13px}.network-strip>div{flex-basis:100%}.network-strip>a{flex:1;text-align:center}.content-section{padding:0 13px;margin:35px auto}.section-heading h2{font-size:21px}.winner-grid{grid-template-columns:1fr;gap:10px}.winner-card{padding:17px}.winner-card h3{font-size:17px}.dealer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dealer-image,.dealer-placeholder{height:125px}.dealer-info{padding:11px}.dealer-info h3{font-size:14px}.dealer-actions{gap:5px}.dealer-actions a{padding:9px 4px;font-size:10px}}@media(max-width:390px){.dealer-grid{grid-template-columns:1fr}.dealer-image,.dealer-placeholder{height:175px}}
-      `}</style>
+      <style jsx>{\`
+        *{box-sizing:border-box}
+        .directory{min-height:100vh;background:#f6f7fa;color:#172b49;font-family:Arial,system-ui,sans-serif;overflow:hidden}
+        .topbar{height:76px;max-width:1200px;margin:auto;padding:0 26px;display:flex;align-items:center;justify-content:space-between;gap:24px;background:#fff}
+        .brand,.footer-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#102747}
+        .brand-symbol,.footer-brand span{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#f2d47d,#d6a93f);display:grid;place-items:center;color:#102747;font-size:25px;font-weight:900;box-shadow:0 5px 14px #d6a93f33}
+        .brand-copy strong,.brand-copy small{display:block}.brand-copy strong{font-size:15px;font-weight:900}.brand-copy small{font-size:10px;color:#8994a5;margin-top:4px}
+        .main-nav{display:flex;align-items:center;gap:30px}.main-nav a{font-size:12px;color:#53627a;text-decoration:none;font-weight:800;transition:color .2s}.main-nav a:hover{color:#b58a2e}
+        .login-link{padding:11px 17px;border-radius:10px;background:#102b50;color:#fff;text-decoration:none;font-size:11px;font-weight:900}.login-link span{color:#edc65f;margin-right:8px}
+        .hero{background:radial-gradient(ellipse at 75% 50%,#1b4678 0%,transparent 38%),linear-gradient(115deg,#071a36,#0d2b50 65%,#12375e);color:#fff;position:relative;overflow:hidden}
+        .hero-inner{max-width:1150px;min-height:440px;margin:auto;padding:60px 30px 45px;display:grid;grid-template-columns:1.15fr .85fr;align-items:center;position:relative;z-index:1}
+        .hero-copy{position:relative;z-index:2}.hero-kicker{display:inline-flex;align-items:center;gap:9px;color:#e9c76e;font-size:11px;font-weight:900;letter-spacing:.3px}.hero-kicker i,.approved-label i{width:7px;height:7px;border-radius:50%;background:#e9c76e;box-shadow:0 0 0 4px #e9c76e20}
+        .hero h1{font-size:clamp(37px,5vw,60px);line-height:1.25;letter-spacing:-1.5px;margin:20px 0 15px;font-weight:900}.hero h1 em{font-style:normal;color:#eac66b}
+        .hero-copy>p{max-width:520px;color:#c8d5e6;font-size:14px;line-height:2;margin:0}
+        .hero-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:27px}.hero-actions a{padding:13px 19px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:900}.gold-button{background:linear-gradient(120deg,#f3d783,#d9ad4d);color:#142b4a;box-shadow:0 8px 22px #d9ad4d2c}.gold-button span{margin-right:12px}.ghost-button{border:1px solid #6b84a2;color:#fff;background:#ffffff08}
+        .hero-note{display:flex;align-items:center;gap:9px;margin-top:27px;color:#aebfd3;font-size:10px}.note-check{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#1d5a57;color:#8ce0bc;font-size:11px}
+        .hero-art{height:310px;position:relative;display:grid;place-items:center}.art-ring{position:absolute;border:1px solid #e8c66c2c;border-radius:50%;transform:rotate(-22deg)}.ring-a{width:310px;height:230px}.ring-b{width:390px;height:290px}
+        .art-card{width:250px;height:165px;border-radius:19px;padding:18px 20px;background:linear-gradient(140deg,#f2d783,#d6a744 75%,#b9842d);color:#132b4a;box-shadow:0 24px 55px #0005;transform:rotate(-8deg);position:relative;z-index:1;overflow:hidden}.art-card:after{content:'';position:absolute;width:150px;height:150px;border:1px solid #ffffff70;border-radius:50%;left:-45px;bottom:-80px}.art-card-top,.art-bottom{display:flex;justify-content:space-between;align-items:center}.art-card-top{font-size:8px;font-weight:900;letter-spacing:2px}.art-dot{width:8px;height:8px;border-radius:50%;background:#17385e;box-shadow:0 0 0 5px #17385e18}.art-logo{font-size:39px;font-weight:900;text-align:center;margin:14px 0 8px;letter-spacing:-2px}.art-line{height:1px;background:#18395d35}.art-bottom{font-size:9px;font-weight:800;margin-top:10px}.art-bottom b{letter-spacing:3px}.floating-star{position:absolute;color:#f0d27b;font-size:29px}.star-a{top:36px;right:45px}.star-b{bottom:35px;left:45px;font-size:38px}
+        .hero-glow{position:absolute;border-radius:50%;filter:blur(2px);pointer-events:none}.glow-one{width:360px;height:360px;background:#2d60901c;top:-190px;right:18%}.glow-two{width:300px;height:300px;border:1px solid #e8c66c15;bottom:-220px;left:5%}
+        .hero-bottom{max-width:1150px;margin:auto;padding:0 30px 20px;display:flex;align-items:center;gap:13px;color:#8298b3;font-size:9px;position:relative;z-index:1}.bottom-line{height:1px;background:#ffffff20;flex:1}
+        .network-strip{max-width:1090px;margin:24px auto 0;padding:17px 21px;background:#fff;border:1px solid #e7ebf1;border-radius:14px;display:flex;align-items:center;gap:13px;box-shadow:0 8px 25px #14213d08}.network-symbol{width:42px;height:42px;border-radius:12px;background:#edf2f8;color:#193c65;display:grid;place-items:center;font-size:27px}.network-copy{flex:1}.network-copy strong,.network-copy small{display:block}.network-copy strong{font-size:12px}.network-copy small{font-size:10px;color:#8a96a7;margin-top:5px}.network-strip>a{background:#102e54;color:#fff;padding:12px 17px;border-radius:9px;text-decoration:none;font-size:11px;font-weight:900}.network-strip>a span{color:#edc96c;margin-right:9px}
+        .content-section{max-width:1090px;margin:64px auto;padding:0 20px}.section-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}.section-kicker{color:#b18a36;font-size:10px;font-weight:900;letter-spacing:.4px}.section-heading h2{font-size:27px;margin:8px 0;color:#122b4c;font-weight:900}.section-heading p{font-size:11px;color:#8490a1;margin:0;line-height:1.8}.heading-decoration{font-size:40px;color:#d5b25e}
+        .winner-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;align-items:stretch}.winner-card{background:#fff;border:1px solid #e8ebf0;border-radius:17px;padding:21px 22px 23px;text-align:center;position:relative;overflow:hidden;box-shadow:0 9px 27px #14213d08}.winner-card:before{content:'';height:4px;position:absolute;inset:0 0 auto;background:#bdc6d1}.winner-1{border-color:#e7d6a8;box-shadow:0 12px 32px #b18a3615;transform:translateY(-7px)}.winner-1:before{background:linear-gradient(90deg,#d5a53e,#f3d985,#d5a53e)}.winner-3:before{background:#c78a55}.winner-topline{display:flex;justify-content:space-between;align-items:center}.winner-rank{font-size:10px;color:#9a7c3b;font-weight:900}.winner-medal{font-size:27px}.winner-avatar{width:55px;height:55px;border-radius:50%;margin:13px auto 10px;background:linear-gradient(145deg,#f4e8c7,#e5d4a8);display:grid;place-items:center;color:#6b5121;font-size:22px;font-weight:900;border:4px solid #fff;box-shadow:0 0 0 1px #eadcb9}.winner-2 .winner-avatar{background:linear-gradient(145deg,#e9edf2,#cbd4df);color:#586577;box-shadow:0 0 0 1px #dce2e9}.winner-3 .winner-avatar{background:linear-gradient(145deg,#f2dfd0,#d7b49a);color:#815b3f;box-shadow:0 0 0 1px #e8d2c2}.winner-card h3{font-size:17px;color:#162f50;margin:7px 0}.winner-card p{font-size:10px;color:#8994a4;margin:0 0 5px}.winner-distributor{font-size:11px;color:#b18a36}.winner-shine{position:absolute;width:110px;height:110px;border:1px solid #d7b85c18;border-radius:50%;bottom:-75px;left:-40px}
+        .empty-winners,.empty-state{background:#fff;border:1px dashed #d9e0e9;padding:30px 18px;border-radius:14px;text-align:center;color:#7d899a;font-size:12px}.empty-winners>span{display:block;font-size:27px;color:#c6a14d}.empty-winners strong{display:block;color:#243c5c;margin-top:8px}.empty-winners p{margin:7px 0 0;font-size:11px}.distributor-section{margin-top:72px}.search-wrap{height:53px;max-width:560px;background:#fff;border:1px solid #e0e6ee;border-radius:12px;display:flex;align-items:center;padding:0 14px;margin:25px 0;box-shadow:0 5px 17px #172b4d06}.search-icon{font-size:25px;color:#9ba8b8}.search-wrap input{border:0;outline:0;background:transparent;width:100%;padding:10px 12px;font-size:12px;color:#1b2d48;font-family:inherit}.search-wrap input::placeholder{color:#a0aab8}.search-hint{font-size:10px;color:#b18a36;font-weight:900}
+        .dealer-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}.dealer-card{background:#fff;border:1px solid #e7ebf1;border-radius:15px;overflow:hidden;box-shadow:0 8px 24px #172b4d08;transition:transform .2s,box-shadow .2s}.dealer-card:hover{transform:translateY(-3px);box-shadow:0 13px 30px #172b4d12}.dealer-visual{height:165px;position:relative;background:#102b50}.dealer-image,.dealer-placeholder{width:100%;height:100%;object-fit:cover}.dealer-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 20%,#28517b,#0d284c 70%);color:#eac76e}.dealer-placeholder span{font-size:30px;font-weight:900}.dealer-placeholder small{font-size:9px;color:#c2d0e0;margin-top:5px}.approved-label{position:absolute;top:12px;right:12px;padding:7px 9px;border-radius:7px;background:#fff;color:#187452;font-size:9px;font-weight:900;display:flex;align-items:center;gap:7px;box-shadow:0 3px 12px #0002}.approved-label i{width:6px;height:6px;background:#1c9b6a;box-shadow:0 0 0 3px #1c9b6a20}
+        .dealer-info{padding:16px}.dealer-info h3{font-size:16px;margin:0 0 8px;color:#142d4e}.dealer-person,.dealer-area{font-size:10px;color:#7e8a9c;margin:7px 0}.dealer-area span{color:#b18a36;font-size:15px;margin-left:6px}.dealer-actions{display:flex;gap:8px;margin-top:15px}.dealer-actions a{flex:1;text-align:center;text-decoration:none;padding:10px 7px;border-radius:8px;font-size:10px;font-weight:900}.dealer-actions a span{margin-left:5px}.call-action{background:#edf2f8;color:#24496f}.whatsapp-action{background:#e9f6ee;color:#16734a}
+        .channel-banner{max-width:1050px;margin:70px auto 65px;padding:25px 28px;border-radius:17px;background:linear-gradient(110deg,#0a2344,#17436c);color:#fff;display:flex;align-items:center;gap:18px;box-shadow:0 14px 35px #0b2a4d20}.channel-icon{width:48px;height:48px;border-radius:14px;background:#ffffff12;border:1px solid #ffffff20;display:grid;place-items:center;color:#eac76e;font-size:25px}.channel-banner>div:nth-child(2){flex:1}.channel-banner>div>span{font-size:9px;color:#eac76e;font-weight:900}.channel-banner h2{font-size:17px;margin:5px 0}.channel-banner p{font-size:10px;color:#c2d0e0;margin:0}.channel-banner>a{background:#eac76e;color:#152d4c;text-decoration:none;padding:12px 16px;border-radius:9px;font-size:10px;font-weight:900;white-space:nowrap}.channel-banner>a span{margin-right:9px}
+        .footer{background:#071a34;color:#fff;padding:34px max(22px,calc((100% - 1090px)/2)) 18px}.footer-main{text-align:center;padding-bottom:25px}.footer-brand{justify-content:center;color:#fff}.footer-brand span{width:34px;height:34px;font-size:20px;border-radius:10px}.footer-brand b{font-size:16px}.footer-main p{font-size:11px;color:#aebdd0;margin:12px 0}.footer-channel{font-size:10px;color:#eac76e;text-decoration:none;font-weight:800}.footer-bottom{border-top:1px solid #ffffff18;padding-top:16px;display:flex;justify-content:space-between;gap:12px;color:#7f94ad;font-size:9px}.footer-bottom a{color:#c6d2e1;text-decoration:none}
+        @media(max-width:760px){.topbar{height:auto;min-height:68px;padding:12px 15px;gap:10px;flex-wrap:wrap}.brand-symbol{width:37px;height:37px}.brand-copy strong{font-size:13px}.main-nav{order:3;width:100%;justify-content:center;gap:28px;padding:8px 0 2px;border-top:1px solid #edf0f4}.main-nav a{font-size:10px}.login-link{font-size:10px;padding:10px 12px}.hero-inner{min-height:0;padding:43px 20px 24px;grid-template-columns:1fr}.hero h1{font-size:clamp(36px,9vw,48px);margin:16px 0 12px}.hero-copy>p{font-size:12px}.hero-art{height:215px;margin-top:10px}.art-card{transform:rotate(-6deg) scale(.88)}.ring-a{width:260px;height:190px}.ring-b{width:320px;height:235px}.star-a{right:15%}.star-b{left:15%}.hero-bottom{padding:0 20px 17px;font-size:8px}.network-strip{margin:15px 13px 0;padding:13px;gap:10px}.network-symbol{width:37px;height:37px}.network-copy strong{font-size:11px}.network-copy small{font-size:9px}.network-strip>a{padding:11px 12px;font-size:10px;white-space:nowrap}.content-section{margin:48px auto;padding:0 14px}.section-heading h2{font-size:22px}.section-heading p{max-width:300px;font-size:10px}.heading-decoration{font-size:32px}.winner-grid{grid-template-columns:1fr;gap:11px}.winner-card{padding:15px 17px;display:grid;grid-template-columns:48px 1fr auto;align-items:center;text-align:right;column-gap:12px}.winner-1{transform:none}.winner-topline{display:contents}.winner-rank{grid-column:2;grid-row:1;font-size:9px}.winner-medal{grid-column:1;grid-row:1;font-size:25px}.winner-avatar{grid-column:1;grid-row:2;width:43px;height:43px;margin:2px auto 0}.winner-card h3{grid-column:2;grid-row:2;font-size:14px;margin:0}.winner-card p{grid-column:2;grid-row:3;margin:3px 0 0}.winner-distributor{grid-column:3;grid-row:2/4;font-size:10px}.winner-shine{display:none}.distributor-section{margin-top:55px}.search-wrap{height:48px;margin:19px 0}.dealer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dealer-visual{height:125px}.dealer-info{padding:11px}.dealer-info h3{font-size:13px}.dealer-person,.dealer-area{font-size:9px}.dealer-actions{gap:5px;margin-top:11px}.dealer-actions a{font-size:9px;padding:9px 3px}.channel-banner{margin:48px 13px;padding:18px;gap:12px;flex-wrap:wrap}.channel-icon{width:40px;height:40px}.channel-banner>div:nth-child(2){min-width:calc(100% - 60px)}.channel-banner h2{font-size:14px}.channel-banner p{font-size:9px}.channel-banner>a{width:100%;text-align:center;padding:11px}.footer{padding:28px 16px 15px}.footer-bottom{font-size:8px}}
+        @media(max-width:390px){.dealer-grid{grid-template-columns:1fr}.dealer-visual{height:175px}.network-strip{flex-wrap:wrap}.network-copy{min-width:calc(100% - 55px)}.network-strip>a{width:100%;text-align:center}.winner-card{grid-template-columns:42px 1fr auto;column-gap:8px}.winner-distributor{font-size:9px}}
+      \`}</style>
     </main>
   );
 }
