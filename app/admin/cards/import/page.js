@@ -251,6 +251,8 @@ export default function ImportPdfPage() {
   const [mkHistoryError, setMkHistoryError] = useState('');
   const [mkPackageSelections, setMkPackageSelections] = useState({});
   const [mkActionBusy, setMkActionBusy] = useState('');
+  const [mkDeleteTarget, setMkDeleteTarget] = useState(null);
+  const [mkDeleteBusy, setMkDeleteBusy] = useState(false);
   const [mkConnectionState, setMkConnectionState] = useState('checking');
   const [mkConnectionMessage, setMkConnectionMessage] = useState('');
   const [mkConnectionCheckedAt, setMkConnectionCheckedAt] = useState(null);
@@ -523,6 +525,36 @@ export default function ImportPdfPage() {
       setMkHistoryError(err?.message || 'حدث خطأ أثناء إزالة الكرت.');
     } finally {
       setMkActionBusy('');
+    }
+  }
+
+  async function confirmDeleteMikrotikBatch() {
+    if (!mkDeleteTarget || mkDeleteBusy || mkActionBusy) return;
+    setMkDeleteBusy(true);
+    setMkHistoryError('');
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('انتهت جلسة الدخول. سجّل الدخول من جديد.');
+      const response = await fetch('/api/bridge/create', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        cache: 'no-store',
+        body: JSON.stringify({ action: 'delete_batch', batch_id: mkDeleteTarget.id }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || data?.error) {
+        throw new Error(data?.error || 'تعذّر حذف الدفعة من سجل الموقع.');
+      }
+      setMkDeleteTarget(null);
+      setDone(`تم حذف الدفعة من سجل الموقع فقط، وعدد الأكواد المحذوفة من السجل: ${data.deleted_cards ?? 0}. لم يتم حذف أي كرت من الراوتر أو المخزون.`);
+      await loadMikrotikHistory();
+    } catch (err) {
+      setMkHistoryError(err?.message || 'حدث خطأ أثناء حذف الدفعة.');
+    } finally {
+      setMkDeleteBusy(false);
     }
   }
 
@@ -926,62 +958,98 @@ export default function ImportPdfPage() {
                           </div>
                         )}
                       </div>
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          disabled={Boolean(mkActionBusy) || mkDeleteBusy || importedCards.length > 0}
+                          onClick={() => setMkDeleteTarget(batch)}
+                          title={importedCards.length > 0 ? 'لا يمكن حذف دفعة تحتوي كروت مستوردة إلى المخزون' : 'حذف الدفعة من سجل الموقع فقط'}
+                          style={{
+                            border: '1px solid var(--line)',
+                            borderRadius: 8,
+                            padding: '8px 11px',
+                            color: importedCards.length > 0 ? 'var(--muted, #888)' : 'var(--red)',
+                            background: 'transparent',
+                            fontWeight: 700,
+                            cursor: importedCards.length > 0 ? 'not-allowed' : 'pointer',
+                          }}
+                        >
+                          {importedCards.length > 0 ? 'دفعة مستوردة — محمية' : 'حذف الدفعة بالكامل'}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div style={{ marginTop: 12 }}>
+                      <div style={{
+                        maxHeight: 320,
+                        overflowY: 'auto',
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(145px, 1fr))',
+                        gap: 8,
+                        padding: 10,
+                        border: '1px solid var(--line)',
+                        borderRadius: 10,
+                      }}>
+                        {batch.cards.map((card) => {
+                          const cardStatusText = {
+                            review: 'للمراجعة',
+                            imported: 'مستورد للمخزون',
+                            failed: 'فشل',
+                            deleted: 'مستبعد من المراجعة',
+                          }[card.status] || card.status;
+
+                          return (
+                            <div key={card.id} style={{ minWidth: 0, padding: 9, border: '1px solid var(--line)', borderRadius: 8, background: 'var(--bg, transparent)' }}>
+                              <div className="mono" dir="ltr" style={{ overflowWrap: 'anywhere', textAlign: 'center', fontWeight: 700 }}>{card.code}</div>
+                              <div className="muted" style={{ fontSize: 11, marginTop: 5, textAlign: 'center' }}>
+                                {cardStatusText}
+                              </div>
+                              {card.error_message && (
+                                <div className="muted" style={{ fontSize: 10, marginTop: 4, overflowWrap: 'anywhere' }}>{card.error_message}</div>
+                              )}
+                              {card.status === 'review' && (
+                                <button
+                                  type="button"
+                                  disabled={Boolean(mkActionBusy)}
+                                  onClick={() => deleteMikrotikReviewCard(batch.id, card.id)}
+                                  style={{ display: 'block', width: '100%', marginTop: 7, border: '1px solid var(--line)', borderRadius: 7, padding: '5px 7px', color: 'var(--red)', background: 'transparent', fontWeight: 700, fontSize: 11 }}
+                                >
+                                  {mkActionBusy === card.id ? '...' : 'إزالة'}
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                        {batch.cards.length === 0 && <p className="muted">لا توجد أكواد محفوظة لهذه الدفعة.</p>}
+                      </div>
+
                       {reviewCards.length > 0 && (
-                        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                          <select
-                            value={mkPackageSelections[batch.id] || ''}
-                            onChange={(event) => setMkPackageSelections((current) => ({ ...current, [batch.id]: event.target.value }))}
-                            disabled={Boolean(mkActionBusy)}
-                            style={{ minWidth: 190, minHeight: 42 }}
-                          >
-                            <option value="">اختر باقة الموقع</option>
-                            {packages.filter((item) => item.active === true).map((item) => (
-                              <option key={item.id} value={item.id}>{item.name} — {item.price} ريال</option>
-                            ))}
-                          </select>
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+                          <div style={{ minWidth: 190, flex: '1 1 190px' }}>
+                            <label style={{ display: 'block', marginBottom: 5, fontSize: 13 }}>اختر باقة الموقع لإضافة الكروت</label>
+                            <select
+                              value={mkPackageSelections[batch.id] || ''}
+                              onChange={(event) => setMkPackageSelections((current) => ({ ...current, [batch.id]: event.target.value }))}
+                              disabled={Boolean(mkActionBusy)}
+                              style={{ width: '100%', minHeight: 42 }}
+                            >
+                              <option value="">اختر باقة الموقع</option>
+                              {packages.filter((item) => item.active === true).map((item) => (
+                                <option key={item.id} value={item.id}>{item.name} — {item.price} ريال</option>
+                              ))}
+                            </select>
+                          </div>
                           <button
                             type="button"
                             className="btn-primary"
                             disabled={!mkPackageSelections[batch.id] || Boolean(mkActionBusy)}
                             onClick={() => importMikrotikBatch(batch.id)}
+                            style={{ minHeight: 42 }}
                           >
-                            {mkActionBusy === batch.id ? 'جاري الاستيراد...' : `استيراد ${reviewCards.length} إلى المخزون`}
+                            {mkActionBusy === batch.id ? 'جاري الاستيراد...' : `إضافة ${reviewCards.length} كرت إلى المخزون`}
                           </button>
                         </div>
                       )}
-                    </div>
-
-                    <div style={{ marginTop: 12, display: 'grid', gap: 7 }}>
-                      {batch.cards.map((card) => {
-                        const cardStatusText = {
-                          review: 'للمراجعة',
-                          imported: 'مستورد للمخزون',
-                          failed: 'فشل',
-                          deleted: 'مستبعد من المراجعة',
-                        }[card.status] || card.status;
-
-                        return (
-                          <div key={card.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '8px 10px', border: '1px solid var(--line)', borderRadius: 8 }}>
-                            <div style={{ minWidth: 0, flex: 1 }}>
-                              <div className="mono" dir="ltr" style={{ overflowWrap: 'anywhere' }}>{card.code}</div>
-                              <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>
-                                {cardStatusText}{card.error_message ? ` · ${card.error_message}` : ''}
-                              </div>
-                            </div>
-                            {card.status === 'review' && (
-                              <button
-                                type="button"
-                                disabled={Boolean(mkActionBusy)}
-                                onClick={() => deleteMikrotikReviewCard(batch.id, card.id)}
-                                style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '7px 10px', color: 'var(--red)', background: 'transparent', fontWeight: 700 }}
-                              >
-                                {mkActionBusy === card.id ? '...' : 'إزالة من المراجعة'}
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })}
-                      {batch.cards.length === 0 && <p className="muted">لا توجد أكواد محفوظة لهذه الدفعة.</p>}
                     </div>
                   </div>
                 );
@@ -1328,6 +1396,60 @@ export default function ImportPdfPage() {
             </div>
           )}
         </div>
+
+        {mkDeleteTarget && (
+          <div
+            role="presentation"
+            onClick={() => { if (!mkDeleteBusy) setMkDeleteTarget(null); }}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 1100,
+              background: 'rgba(0,0,0,0.58)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 16,
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="delete-mikrotik-batch-title"
+              onClick={(event) => event.stopPropagation()}
+              style={{
+                width: '100%',
+                maxWidth: 460,
+                padding: 22,
+                borderRadius: 16,
+                background: 'var(--panel, #fff)',
+                color: 'var(--text, #222)',
+                boxShadow: '0 20px 60px rgba(0,0,0,0.25)',
+              }}
+            >
+              <h3 id="delete-mikrotik-batch-title" style={{ marginTop: 0 }}>تأكيد حذف دفعة MikroTik</h3>
+              <p style={{ lineHeight: 1.9 }}>
+                هل تريد حذف مجموعة الأكواد هذه من سجل الموقع؟
+              </p>
+              <div style={{ padding: 12, border: '1px solid var(--line)', borderRadius: 9, lineHeight: 1.9, marginBottom: 18 }}>
+                <div>البروفايل: <strong>{mkDeleteTarget.profile_name || 'غير محدد'}</strong></div>
+                <div>تاريخ الإنشاء: {formatDate(mkDeleteTarget.created_at)}</div>
+                <div>عدد الأكواد المسجلة: {mkDeleteTarget.cards.length}</div>
+                <p style={{ marginBottom: 0, fontWeight: 700 }}>
+                  سيُحذف سجل الدفعة وأكواد المراجعة التابعة لها من الموقع فقط. لن يُحذف أي كرت من MikroTik User Manager أو من مخزون الموقع.
+                </p>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
+                <button type="button" disabled={mkDeleteBusy} onClick={() => setMkDeleteTarget(null)} style={{ border: '1px solid var(--line)', borderRadius: 8, padding: '10px 14px', background: 'transparent' }}>
+                  إلغاء
+                </button>
+                <button type="button" className="btn-primary" disabled={mkDeleteBusy} onClick={confirmDeleteMikrotikBatch} style={{ background: 'var(--red, #c62828)' }}>
+                  {mkDeleteBusy ? 'جارٍ الحذف...' : 'حذف الدفعة من الموقع'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {deleteTarget && (
           <div
