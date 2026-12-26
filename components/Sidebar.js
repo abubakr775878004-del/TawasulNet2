@@ -18,6 +18,7 @@ export default function Sidebar({ role, active, name }) {
     { href: '/admin/requests', label: 'طلبات الموزعين' },
     { href: '/admin/messages', label: 'رسائل الموزعين' },
     { href: '/admin/distributors', label: 'الموزعون' },
+    { href: '/admin/directory', label: 'دليل أماكن البيع' },
     { href: '/admin/mikrotik', label: 'ميكروتك' },
     { href: '/admin/reports', label: 'التقارير' },
     { href: '/admin/backup', label: 'النسخ الاحتياطي والاستعادة' },
@@ -27,6 +28,7 @@ export default function Sidebar({ role, active, name }) {
     { href: '/distributor', label: 'الرئيسية' },
     { href: '/distributor/request', label: 'طلب كروت جديد' },
     { href: '/distributor/sales', label: 'مبيعاتي والتقارير' },
+    { href: '/distributor/directory', label: 'بيانات مكان البيع' },
   ];
 
   const links = role === 'admin' ? adminLinks : distLinks;
