@@ -49,7 +49,7 @@ export default function AdminAdsPage() {
       if (!title.trim() || !business.trim() || !Number.isFinite(startDate.getTime())) throw new Error('أكمل عنوان الإعلان واسم النشاط ووقت البداية.');
       let image_path = null;
       if (image) {
-        if (!['image/jpeg','image/png','image/webp'].includes(image.type) || image.size > 5 * 1024 * 1024) throw new Error('الصورة JPG أو PNG أو WEBP وبحد أقصى 5 ميجابايت.');
+        if (!['image/jpeg','image/png','image/webp'].includes(image.type) || image.size > 15 * 1024 * 1024) throw new Error('الصورة JPG أو PNG أو WEBP وبحد أقصى 15 ميجابايت.');
         const ext = image.type === 'image/png' ? 'png' : image.type === 'image/webp' ? 'webp' : 'jpg';
         image_path = profile.id + '/' + Date.now() + '.' + ext;
         const { error } = await supabase.storage.from(BUCKET).upload(image_path, image, { upsert: false, contentType: image.type });
