@@ -19,6 +19,7 @@ export default function Sidebar({ role, active, name }) {
     { href: '/admin/messages', label: 'رسائل الموزعين' },
     { href: '/admin/distributors', label: 'الموزعون' },
     { href: '/admin/directory', label: 'دليل أماكن البيع' },
+    { href: '/admin/ads', label: 'الإعلانات المحلية' },
     { href: '/admin/mikrotik', label: 'ميكروتك' },
     { href: '/admin/reports', label: 'التقارير' },
     { href: '/admin/backup', label: 'النسخ الاحتياطي والاستعادة' },
