@@ -18,6 +18,7 @@ export default function PublicDirectoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [selectedAd, setSelectedAd] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -124,7 +125,7 @@ export default function PublicDirectoryPage() {
           </div>
           <div className="ads-grid">
             {data.ads.map((ad) => (
-              <article className="local-ad-card" key={ad.id}>
+              <article className="local-ad-card" key={ad.id} role="button" tabIndex={0} onClick={() => setSelectedAd(ad)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedAd(ad); } }}>
                 {ad.image_url && <img src={ad.image_url} alt={ad.business_name} />}
                 <div className="local-ad-content">
                   <span className="ad-label">إعلان محلي</span>
@@ -132,15 +133,37 @@ export default function PublicDirectoryPage() {
                   <strong>{ad.business_name}</strong>
                   {ad.description && <p>{ad.description}</p>}
                   <div className="local-ad-actions">
-                    {ad.phone && <a href={'tel:' + ad.phone}>اتصال</a>}
-                    {ad.whatsapp && <a href={'https://wa.me/' + whatsappNumber(ad.whatsapp)} target="_blank" rel="noreferrer">واتساب</a>}
-                    {ad.target_url && <a href={ad.target_url} target="_blank" rel="noreferrer">التفاصيل ↗</a>}
+                    {ad.phone && <a href={'tel:' + ad.phone} onClick={(e) => e.stopPropagation()}>اتصال</a>}
+                    {ad.whatsapp && <a href={'https://wa.me/' + whatsappNumber(ad.whatsapp)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>واتساب</a>}
+                    {ad.target_url && <a href={ad.target_url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>التفاصيل ↗</a>}
                   </div>
                 </div>
               </article>
             ))}
           </div>
         </section>
+      )}
+
+      {selectedAd && (
+        <div className="ad-modal-backdrop" role="presentation" onClick={() => setSelectedAd(null)}>
+          <section className="ad-modal" role="dialog" aria-modal="true" aria-label="تفاصيل الإعلان" onClick={(e) => e.stopPropagation()}>
+            <button className="ad-modal-close" type="button" onClick={() => setSelectedAd(null)} aria-label="إغلاق">×</button>
+            <div className="ad-modal-image-wrap">
+              {selectedAd.image_url ? <img className="ad-modal-image" src={selectedAd.image_url} alt={selectedAd.business_name || selectedAd.title} /> : <div className="ad-modal-no-image">لا توجد صورة لهذا الإعلان</div>}
+            </div>
+            <div className="ad-modal-details">
+              <span className="ad-label">إعلان محلي</span>
+              <h2>{selectedAd.title}</h2>
+              <strong>{selectedAd.business_name}</strong>
+              {selectedAd.description && <p>{selectedAd.description}</p>}
+              <div className="local-ad-actions">
+                {selectedAd.phone && <a href={'tel:' + selectedAd.phone}>اتصال</a>}
+                {selectedAd.whatsapp && <a href={'https://wa.me/' + whatsappNumber(selectedAd.whatsapp)} target="_blank" rel="noreferrer">واتساب</a>}
+                {selectedAd.target_url && <a href={selectedAd.target_url} target="_blank" rel="noreferrer">زيارة الرابط ↗</a>}
+              </div>
+            </div>
+          </section>
+        </div>
       )}
 
       <section className="content-section distributor-section" id="distributors">
@@ -236,6 +259,53 @@ export default function PublicDirectoryPage() {
         .footer{background:#071a34;color:#fff;padding:34px max(22px,calc((100% - 1090px)/2)) 18px}.footer-main{text-align:center;padding-bottom:25px}.footer-brand{justify-content:center;color:#fff}.footer-brand span{width:34px;height:34px;font-size:20px;border-radius:10px}.footer-brand b{font-size:16px}.footer-main p{font-size:11px;color:#aebdd0;margin:12px 0}.footer-channel{font-size:10px;color:#eac76e;text-decoration:none;font-weight:800}.footer-bottom{border-top:1px solid #ffffff18;padding-top:16px;display:flex;justify-content:space-between;gap:12px;color:#7f94ad;font-size:9px}.footer-bottom a{color:#c6d2e1;text-decoration:none}
         @media(max-width:760px){.topbar{height:auto;min-height:68px;padding:12px 15px;gap:10px;flex-wrap:wrap}.brand-symbol{width:37px;height:37px}.brand-copy strong{font-size:13px}.main-nav{order:3;width:100%;justify-content:center;gap:28px;padding:8px 0 2px;border-top:1px solid #edf0f4}.main-nav a{font-size:10px}.hero-inner{min-height:0;padding:43px 20px 24px;grid-template-columns:1fr}.hero h1{font-size:clamp(36px,9vw,48px);margin:16px 0 12px}.hero-copy>p{font-size:12px}.hero-art{height:215px;margin-top:10px}.art-card{transform:rotate(-6deg) scale(.88)}.ring-a{width:260px;height:190px}.ring-b{width:320px;height:235px}.star-a{right:15%}.star-b{left:15%}.hero-bottom{padding:0 20px 17px;font-size:8px}.network-strip{margin:15px 13px 0;padding:13px;gap:10px}.network-symbol{width:37px;height:37px}.network-copy strong{font-size:11px}.network-copy small{font-size:9px}.network-strip>a{padding:11px 12px;font-size:10px;white-space:nowrap}.content-section{margin:48px auto;padding:0 14px}.section-heading h2{font-size:22px}.section-heading p{max-width:300px;font-size:10px}.heading-decoration{font-size:32px}.winner-grid{grid-template-columns:1fr;gap:11px}.winner-card{padding:15px 17px;display:grid;grid-template-columns:48px 1fr auto;align-items:center;text-align:right;column-gap:12px}.winner-1{transform:none}.winner-topline{display:contents}.winner-rank{grid-column:2;grid-row:1;font-size:9px}.winner-medal{grid-column:1;grid-row:1;font-size:25px}.winner-avatar{grid-column:1;grid-row:2;width:43px;height:43px;margin:2px auto 0}.winner-card h3{grid-column:2;grid-row:2;font-size:14px;margin:0}.winner-card p{grid-column:2;grid-row:3;margin:3px 0 0}.winner-distributor{grid-column:3;grid-row:2/4;font-size:10px}.winner-shine{display:none}.distributor-section{margin-top:55px}.search-wrap{height:48px;margin:19px 0}.dealer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dealer-visual{height:125px}.dealer-info{padding:11px}.dealer-info h3{font-size:13px}.dealer-person,.dealer-area{font-size:9px}.dealer-actions{gap:5px;margin-top:11px}.dealer-actions a{font-size:9px;padding:9px 3px}.channel-banner{margin:48px 13px;padding:18px;gap:12px;flex-wrap:wrap}.channel-icon{width:40px;height:40px}.channel-banner>div:nth-child(2){min-width:calc(100% - 60px)}.channel-banner h2{font-size:14px}.channel-banner p{font-size:9px}.channel-banner>a{width:100%;text-align:center;padding:11px}.footer{padding:28px 16px 15px}.footer-bottom{font-size:8px}}
         @media(max-width:390px){.dealer-grid{grid-template-columns:1fr}.dealer-visual{height:175px}.network-strip{flex-wrap:wrap}.network-copy{min-width:calc(100% - 55px)}.network-strip>a{width:100%;text-align:center}.winner-card{grid-template-columns:42px 1fr auto;column-gap:8px}.winner-distributor{font-size:9px}}
+
+        .directory{background:#f4f8f6;color:#173b38}
+        .brand,.footer-brand{color:#103b3a}
+        .brand-symbol,.footer-brand span{background:linear-gradient(145deg,#bce8d9,#159b83);color:#103b3a;box-shadow:0 5px 14px #159b8325}
+        .main-nav a:hover{color:#159b83}
+        .hero{background:radial-gradient(ellipse at 75% 50%,#1b7066 0%,transparent 39%),linear-gradient(115deg,#0b302f,#103b3a 65%,#14534d)}
+        .hero-kicker{color:#bce8d9}.hero h1 em{color:#a8e2ce}
+        .gold-button{background:linear-gradient(120deg,#bce8d9,#159b83);color:#103b3a;box-shadow:0 8px 22px #159b832c}
+        .ghost-button{border-color:#6eaaa0}.note-check{background:#1c6d5c;color:#c6f1df}
+        .art-ring{border-color:#bce8d933}.art-card{background:linear-gradient(140deg,#c7ecdc,#69c3a8 75%,#27977f);color:#103b3a}
+        .art-dot{background:#103b3a;box-shadow:0 0 0 5px #103b3a18}.floating-star{color:#bce8d9}
+        .network-strip{border-color:#dcebe5}.network-symbol{background:#e4f3ed;color:#126b5e}
+        .network-strip>a{background:#103b3a;color:#fff}.network-strip>a span{color:#a8e2ce}
+        .section-kicker,.search-hint{color:#159b83}.section-heading h2{color:#103b3a}.heading-decoration{color:#70bda6}
+        .winner-card{border-color:#dcebe5;box-shadow:0 9px 27px #103b3a0a}
+        .winner-1{border-color:#78c6a9;background:linear-gradient(155deg,#fff,#eaf7f1);box-shadow:0 15px 38px #159b8318}
+        .winner-1:before{background:linear-gradient(90deg,#159b83,#bce8d9,#159b83)}
+        .winner-2{background:linear-gradient(155deg,#fff,#f0f7f4);border-color:#c8ddd5}
+        .winner-3{background:linear-gradient(155deg,#fff,#f1f8f5);border-color:#b9d8cb}
+        .winner-avatar{background:linear-gradient(145deg,#d9f0e5,#b5dfcd);color:#17634f;box-shadow:0 0 0 1px #b5dfcd}
+        .winner-2 .winner-avatar,.winner-3 .winner-avatar{background:linear-gradient(145deg,#edf7f2,#c9e7d8);color:#17634f;box-shadow:0 0 0 1px #c9e7d8}
+        .winner-rank,.winner-distributor{color:#16866f}
+        .empty-winners,.empty-state{border-color:#d5e8df;color:#66877b}.empty-winners strong{color:#103b3a}
+        .search-wrap{border-color:#d8e9e1;box-shadow:0 5px 17px #103b3a08}.search-icon{color:#5d9c88}.search-wrap input{color:#173b38}
+        .local-ad-card{border-color:#d8e9e1;box-shadow:0 9px 26px #103b3a0b;cursor:pointer;transition:transform .2s,box-shadow .2s}
+        .local-ad-card:hover{transform:translateY(-3px);box-shadow:0 15px 32px #103b3a18}
+        .ad-label{background:#e3f4ec;color:#14725e}.local-ad-content h3{color:#103b3a}.local-ad-content>strong{color:#16866f}
+        .local-ad-actions a{background:#e4f2ed;color:#145d50}.local-ad-actions a:nth-child(2){background:#e1f4e9;color:#16734a}
+        .dealer-card{border-color:#dcebe5;box-shadow:0 8px 24px #103b3a0b}.dealer-visual{background:#103b3a}
+        .dealer-placeholder{background:radial-gradient(circle at 50% 20%,#28796c,#103b3a 70%);color:#bce8d9}
+        .approved-label{color:#14725e}.approved-label i{background:#159b83;box-shadow:0 0 0 3px #159b8320}
+        .dealer-info h3{color:#103b3a}.dealer-area span{color:#159b83}.call-action{background:#e5f1ed;color:#145d50}.whatsapp-action{background:#e2f4e9;color:#16734a}
+        .channel-banner{background:linear-gradient(110deg,#0b302f,#14534d);box-shadow:0 14px 35px #103b3a20}
+        .channel-banner>div>span{color:#bce8d9}.channel-banner>a{background:#bce8d9;color:#103b3a}
+        .footer{background:#082b2a}.footer-channel{color:#a8e2ce}.footer-brand{color:#fff}
+        .ad-modal-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(4,24,22,.78);display:flex;align-items:center;justify-content:center;padding:22px;overflow-y:auto}
+        .ad-modal{position:relative;width:min(920px,100%);max-height:calc(100vh - 44px);overflow:auto;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);background:#fff;border:1px solid #d8e9e1;border-radius:18px;box-shadow:0 25px 80px #0005;direction:rtl}
+        .ad-modal-close{position:absolute;top:10px;left:10px;z-index:2;width:38px;height:38px;border:0;border-radius:50%;background:#fff;color:#103b3a;font-size:27px;line-height:1;box-shadow:0 2px 12px #0002;cursor:pointer}
+        .ad-modal-image-wrap{min-height:360px;background:#f4f8f6;display:flex;align-items:center;justify-content:center;padding:14px}
+        .ad-modal-image{display:block;width:100%;height:100%;max-height:calc(100vh - 100px);object-fit:contain;opacity:1;filter:none;background:#fff;border-radius:10px}
+        .ad-modal-no-image{color:#66877b;font-size:13px;padding:40px;text-align:center}
+        .ad-modal-details{padding:30px 24px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+        .ad-modal-details h2{font-size:23px;line-height:1.5;color:#103b3a;margin:14px 0 7px}
+        .ad-modal-details>strong{font-size:14px;color:#16866f}.ad-modal-details>p{font-size:13px;line-height:2;color:#58736b;white-space:pre-wrap}
+        .ad-modal-details .local-ad-actions{width:100%;margin-top:18px}
+        @media(max-width:650px){.ad-modal-backdrop{padding:10px}.ad-modal{grid-template-columns:1fr;max-height:calc(100vh - 20px);border-radius:14px}.ad-modal-image-wrap{min-height:180px;padding:10px}.ad-modal-image{max-height:48vh}.ad-modal-details{padding:18px}.ad-modal-details h2{font-size:19px}.ad-modal-details>p{font-size:12px}}
+
       `}</style>
     </main>
   );
