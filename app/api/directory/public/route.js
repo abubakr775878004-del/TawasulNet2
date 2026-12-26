@@ -25,15 +25,23 @@ export async function GET() {
 
     const { data: rows, error } = await db
       .from('distributor_directory')
-      .select('id, distributor_name, shop_name, area, phone, image_path')
+      .select('id, distributor_name, shop_name, area, phone, image_path, status, public_consent')
       .eq('status', 'approved')
-      .eq('public_consent', true)
       .order('area', { ascending: true })
       .order('shop_name', { ascending: true });
 
-    if (error) return response({ error: 'تعذّر تحميل دليل الموزعين' }, 500);
+    if (error) {
+      console.error('Public distributors query error:', error);
+      return response({ error: 'تعذّر تحميل دليل الموزعين' }, 500);
+    }
 
-    const distributors = await Promise.all((rows || []).map(async (row) => {
+    // Keep the consent gate server-side while accepting boolean values returned
+    // by Postgres consistently; only approved, explicitly consenting rows leave this API.
+    const publicRows = (rows || []).filter((row) =>
+      row.public_consent === true || row.public_consent === 'true'
+    );
+
+    const distributors = await Promise.all(publicRows.map(async (row) => {
       let image_url = null;
       if (row.image_path) {
         const { data } = await db.storage
@@ -41,7 +49,8 @@ export async function GET() {
           .createSignedUrl(row.image_path, 60 * 20);
         image_url = data?.signedUrl || null;
       }
-      return { ...row, image_url };
+      const { status, public_consent, ...publicProfile } = row;
+      return { ...publicProfile, image_url };
     }));
 
     const now = new Date().toISOString();
