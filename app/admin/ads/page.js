@@ -80,6 +80,20 @@ export default function AdminAdsPage() {
     if (!res.ok) setMessage(json.error || 'تعذّر تحديث الإعلان');
     else { setMessage('تم تحديث الإعلان.'); await load(); }
   }
+  async function editAd(ad) {
+    const nextTitle = window.prompt('عنوان الإعلان:', ad.title);
+    if (nextTitle === null) return;
+    const nextBusiness = window.prompt('اسم النشاط التجاري:', ad.business_name);
+    if (nextBusiness === null) return;
+    const nextDescription = window.prompt('وصف الإعلان:', ad.description || '');
+    if (nextDescription === null) return;
+    await updateAd(ad, { title: nextTitle.trim(), business_name: nextBusiness.trim(), description: nextDescription.trim() });
+  }
+  async function extendAd(ad, days) {
+    const nextEnd = new Date(new Date(ad.ends_at).getTime() + days * 86400000).toISOString();
+    await updateAd(ad, { ends_at: nextEnd });
+  }
+
   async function deleteAd(ad) {
     if (!window.confirm('هل تريد حذف هذا الإعلان نهائيًا؟')) return;
     const access = await token();
@@ -118,7 +132,7 @@ export default function AdminAdsPage() {
       <section className="ad-list"><h2>الإعلانات المسجلة</h2>{ads.length ? ads.map(ad=><article className="ad-item" key={ad.id}>
         {ad.image_url && <img src={ad.image_url} alt={ad.business_name} />}
         <div className="ad-info"><span className={'state ' + (ad.is_active ? 'on' : 'off')}>{ad.is_active ? 'مفعّل' : 'متوقف'}</span><h3>{ad.title}</h3><strong>{ad.business_name}</strong><p>من {new Date(ad.starts_at).toLocaleString('ar-YE')} إلى {new Date(ad.ends_at).toLocaleString('ar-YE')}</p><small>{Date.parse(ad.ends_at) <= Date.now() ? 'انتهت المدة' : 'مدة العرض محددة'}</small></div>
-        <div className="ad-controls"><button onClick={()=>updateAd(ad,{is_active:!ad.is_active})}>{ad.is_active ? 'إيقاف' : 'تفعيل'}</button><button className="danger" onClick={()=>deleteAd(ad)}>حذف</button></div>
+        <div className="ad-controls"><button onClick={()=>editAd(ad)}>تعديل</button><button onClick={()=>extendAd(ad,1)}>+ يوم</button><button onClick={()=>extendAd(ad,7)}>+ أسبوع</button><button onClick={()=>extendAd(ad,30)}>+ شهر</button><button onClick={()=>updateAd(ad,{is_active:!ad.is_active})}>{ad.is_active ? 'إيقاف' : 'تفعيل'}</button><button className="danger" onClick={()=>deleteAd(ad)}>حذف</button></div>
       </article>) : <p className="empty">لا توجد إعلانات حتى الآن.</p>}</section>
     </main>
     <style jsx>{`
