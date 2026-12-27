@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const WHATSAPP_CHANNEL = 'https://whatsapp.com/channel/0029Vb0mRnQ6xCSIdsTNHg0m';
 const NETWORK_STATUS = 'http://t.net/status.html';
@@ -22,7 +22,6 @@ export default function PublicDirectoryPage() {
   const [data, setData] = useState({ distributors: [], winners: [], ads: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [search, setSearch] = useState('');
   const [selectedAd, setSelectedAd] = useState(null);
 
   useEffect(() => {
@@ -41,14 +40,6 @@ export default function PublicDirectoryPage() {
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, []);
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return data.distributors;
-    return data.distributors.filter((d) =>
-      [d.shop_name, d.distributor_name, d.area, d.phone].some((v) => String(v || '').toLowerCase().includes(q))
-    );
-  }, [data.distributors, search]);
 
   const medals = ['🥇', '🥈', '🥉'];
   const ranks = ['المركز الأول', 'المركز الثاني', 'المركز الثالث'];
@@ -73,7 +64,6 @@ export default function PublicDirectoryPage() {
           <a href="#local-ads">الإعلانات</a>
           <a href="#winners">الفائزون</a>
         </nav>
-        <a className="login-link" href="/login">تسجيل الدخول <span>↗</span></a>
       </header>
 
       <section className="hero" id="home">
@@ -82,12 +72,7 @@ export default function PublicDirectoryPage() {
           <div className="hero-copy">
             <span className="eyebrow"><i /> شبكة تواصل • أقرب إليك</span>
             <h1>إنترنت أسرع،<br /><em>وتواصل أفضل.</em></h1>
-            <p>اعثر على أقرب موزع معتمد، اكتشف العروض المحلية، وتابع أخبار وفائزي شبكة تواصل من مكان واحد.</p>
-            <form className="hero-search" onSubmit={(e) => { e.preventDefault(); document.getElementById('distributors')?.scrollIntoView({ behavior: 'smooth' }); }}>
-              <span aria-hidden="true">⌕</span>
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث عن موزع أو منطقة..." aria-label="البحث عن موزع أو منطقة" />
-              <button type="submit">ابحث الآن</button>
-            </form>
+            <p>تعرّف على الموزعين المعتمدين، واكتشف العروض المحلية، وتابع أخبار وفائزي شبكة تواصل من مكان واحد.</p>
             <div className="hero-footnote"><span>✓</span> دليل نقاط البيع المعتمدة من شبكة تواصل</div>
           </div>
           <div className="hero-visual" aria-hidden="true">
@@ -110,21 +95,14 @@ export default function PublicDirectoryPage() {
 
       <section className="content-section distributor-section" id="distributors">
         <div className="section-heading">
-          <div><span className="section-kicker">نقاط البيع المعتمدة</span><h2>موزعون بالقرب منك</h2><p>ابحث باسم المحل أو الموزع أو المنطقة للوصول إلى بيانات التواصل.</p></div>
+          <div><span className="section-kicker">نقاط البيع المعتمدة</span><h2>موزعو شبكة تواصل</h2><p>تعرّف على نقاط البيع المعتمدة وبيانات التواصل معها.</p></div>
           <span className="section-index">01 <i /> DIRECTORY</span>
         </div>
-        <div className="directory-tools">
-          <label className="search-wrap">
-            <span className="search-icon">⌕</span>
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="اكتب اسم المحل أو المنطقة..." aria-label="البحث في الموزعين" />
-            {search && <button type="button" onClick={() => setSearch('')} aria-label="مسح البحث">×</button>}
-          </label>
-          <div className="directory-count"><b>{filtered.length}</b><span>نقطة بيع</span></div>
-        </div>
+        <div className="directory-count"><b>{data.distributors.length}</b><span>موزع معتمد</span></div>
         {loading ? <div className="empty-state">جاري تحميل الدليل...</div> :
           error ? <div className="empty-state error">{error}</div> :
-          filtered.length ? <div className="dealer-grid">
-            {filtered.map((dealer) => (
+          data.distributors.length ? <div className="dealer-grid">
+            {data.distributors.map((dealer) => (
               <article className="dealer-card" key={dealer.id}>
                 <div className="dealer-visual">
                   {dealer.image_url ? <img className="dealer-image" src={dealer.image_url} alt={dealer.shop_name || 'صورة الموزع'} /> : <div className="dealer-placeholder"><span>تواصل</span><small>نقطة بيع معتمدة</small></div>}
@@ -142,7 +120,7 @@ export default function PublicDirectoryPage() {
                 </div>
               </article>
             ))}
-          </div> : <div className="empty-state">{search ? 'لا توجد نتائج مطابقة لبحثك.' : 'سيتم عرض أماكن البيع بعد اعتمادها من الإدارة.'}</div>}
+          </div> : <div className="empty-state">سيتم عرض أماكن البيع بعد اعتمادها من الإدارة.</div>}
         <p className="map-note"><span>⌖</span> روابط الخريطة تبحث باسم المحل والمنطقة المسجلين؛ تحديد الدبوس بدقة يحتاج إلى إحداثيات الموقع.</p>
       </section>
 
@@ -241,7 +219,6 @@ export default function PublicDirectoryPage() {
         .brand-symbol i{display:block;height:4px;border:2px solid #238b78;border-bottom:0;border-radius:12px 12px 0 0}.brand-symbol i:nth-child(1){width:13px}.brand-symbol i:nth-child(2){width:22px}.brand-symbol i:nth-child(3){width:31px}
         .brand-copy strong,.brand-copy small{display:block}.brand-copy strong{font-size:17px;font-weight:900}.brand-copy small{font-size:8px;color:#80938b;letter-spacing:1.5px;margin-top:4px}
         .main-nav{display:flex;align-items:center;gap:27px}.main-nav a{font-size:12px;color:#63756e;text-decoration:none;font-weight:800;transition:color .2s}.main-nav a:hover,.main-nav a.active{color:var(--teal)}
-        .login-link{padding:11px 17px;border:1px solid #d5e9e0;border-radius:9px;color:var(--deep);font-size:11px;font-weight:900;text-decoration:none;white-space:nowrap}.login-link span{color:var(--teal);margin-right:8px}
         .hero{position:relative;overflow:hidden;background:linear-gradient(112deg,#eaf4ef 0%,#f7faf8 49%,#dceee7 100%);border-top:1px solid #edf4f0}
         .hero:after{content:'';position:absolute;width:560px;height:560px;border:1px solid #9fcdbb55;border-radius:50%;left:-190px;top:-260px;box-shadow:0 0 0 35px #b9ddce18,0 0 0 75px #b9ddce12}
         .hero-backdrop{position:absolute;inset:0;background:radial-gradient(ellipse at 85% 48%,#b9e0d133,transparent 38%),linear-gradient(90deg,transparent,#ffffff40 65%,transparent);pointer-events:none}
@@ -249,8 +226,6 @@ export default function PublicDirectoryPage() {
         .hero-copy{max-width:590px}.eyebrow{display:inline-flex;align-items:center;gap:9px;color:#238b78;font-size:11px;font-weight:900}.eyebrow i{width:7px;height:7px;border-radius:50%;background:#238b78;box-shadow:0 0 0 4px #238b781c}
         .hero h1{font-size:clamp(40px,5.2vw,64px);line-height:1.22;letter-spacing:-1.8px;margin:20px 0 14px;color:#103b3a;font-weight:900}.hero h1 em{font-style:normal;color:#238b78}
         .hero-copy>p{max-width:510px;color:#617a70;font-size:14px;line-height:2.1;margin:0}
-        .hero-search{max-width:535px;height:58px;background:#fff;border:1px solid #dcebe4;border-radius:12px;padding:6px 7px 6px 17px;display:flex;align-items:center;gap:10px;margin-top:27px;box-shadow:0 12px 30px #174e4910}
-        .hero-search>span{font-size:26px;color:#80a99a}.hero-search input{min-width:0;flex:1;border:0;outline:0;background:transparent;color:var(--ink);font:12px Arial,system-ui,sans-serif}.hero-search input::placeholder{color:#9aaba4}.hero-search button{height:44px;padding:0 20px;border:0;border-radius:8px;background:var(--deep);color:#fff;font-size:11px;font-weight:900;cursor:pointer}
         .hero-footnote{display:flex;align-items:center;gap:9px;margin-top:18px;color:#7b9187;font-size:10px}.hero-footnote span{width:17px;height:17px;display:grid;place-items:center;border-radius:50%;background:#dcefe6;color:#238b78;font-weight:900}
         .hero-visual{height:300px;position:relative;display:grid;place-items:center}.visual-orbit{position:absolute;border:1px solid #8bbda855;border-radius:50%;transform:rotate(-20deg)}.orbit-one{width:340px;height:230px}.orbit-two{width:440px;height:290px}
         .signal-mark{position:absolute;top:27px;right:17%;width:90px;height:90px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;transform:rotate(180deg)}.signal-mark i{display:block;height:18px;border:7px solid #238b78;border-bottom:0;border-radius:50px 50px 0 0}.signal-mark i:nth-child(1){width:28px}.signal-mark i:nth-child(2){width:53px}.signal-mark i:nth-child(3){width:80px}.signal-mark b{width:13px;height:13px;border-radius:50%;background:#238b78}
@@ -262,7 +237,7 @@ export default function PublicDirectoryPage() {
         .quick-link{min-height:82px;padding:15px 14px;background:#fff;border:1px solid #e1eee7;border-radius:12px;display:flex;align-items:center;gap:12px;text-decoration:none;box-shadow:0 6px 20px #103b3a07;transition:transform .2s,border-color .2s}.quick-link:hover{transform:translateY(-3px);border-color:#a9d4c2}
         .quick-icon{width:39px;height:39px;display:grid;place-items:center;border-radius:10px;background:#edf7f2;color:#238b78;font-size:23px;flex-shrink:0}.quick-link>span:nth-child(2){flex:1;min-width:0}.quick-link b,.quick-link small{display:block}.quick-link b{font-size:11px;color:var(--deep)}.quick-link small{font-size:9px;color:#8b9c94;margin-top:6px}.quick-link>i{font-size:15px;color:#8bb9a5;font-style:normal}
         .content-section{max-width:1120px;margin:65px auto;padding:0 20px}.section-heading{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:24px}.section-kicker{color:#238b78;font-size:10px;font-weight:900;letter-spacing:.5px}.section-heading h2{font-size:27px;margin:8px 0;color:var(--deep);font-weight:900}.section-heading p{font-size:11px;color:#81948b;margin:0;line-height:1.9}.section-index{display:flex;align-items:center;gap:8px;color:#9bb1a6;font-size:9px;letter-spacing:1.5px;white-space:nowrap}.section-index i{width:26px;height:1px;background:#a8cdbb}
-        .directory-tools{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:23px 0}.search-wrap{height:51px;max-width:540px;flex:1;background:#fff;border:1px solid #dcebe4;border-radius:10px;display:flex;align-items:center;padding:0 14px;box-shadow:0 5px 17px #103b3a06}.search-icon{font-size:24px;color:#8bb3a2}.search-wrap input{border:0;outline:0;background:transparent;width:100%;padding:10px 11px;font-size:12px;color:var(--ink);font-family:inherit}.search-wrap input::placeholder{color:#9aaba4}.search-wrap button{border:0;background:transparent;color:#80958a;font-size:21px;cursor:pointer}.directory-count{display:flex;align-items:baseline;gap:7px;color:#8a9c93;font-size:10px}.directory-count b{font-size:22px;color:#238b78}
+        .directory-count{display:flex;align-items:baseline;gap:7px;color:#8a9c93;font-size:10px;margin:22px 0}.directory-count b{font-size:22px;color:#238b78}
         .dealer-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}.dealer-card{background:#fff;border:1px solid #e1eee7;border-radius:13px;overflow:hidden;box-shadow:0 8px 24px #103b3a08;transition:transform .2s,box-shadow .2s}.dealer-card:hover{transform:translateY(-3px);box-shadow:0 13px 30px #103b3a12}.dealer-visual{height:174px;position:relative;background:#e7f2ec}.dealer-image,.dealer-placeholder{width:100%;height:100%;object-fit:cover}.dealer-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,#e4f2eb,#c7e4d6);color:#176b59}.dealer-placeholder span{font-size:30px;font-weight:900}.dealer-placeholder small{font-size:9px;color:#648b7b;margin-top:5px}.approved-label{position:absolute;top:11px;right:11px;padding:7px 9px;border-radius:6px;background:#ffffffed;color:#18745f;font-size:9px;font-weight:900;display:flex;align-items:center;gap:7px;box-shadow:0 3px 12px #00000010}.approved-label i{width:6px;height:6px;border-radius:50%;background:#269878}
         .dealer-info{padding:15px}.dealer-info h3{font-size:15px;margin:0 0 8px;color:var(--deep)}.dealer-person,.dealer-area{font-size:10px;color:#82948b;margin:7px 0}.dealer-area span{color:#238b78;font-size:15px;margin-left:6px}.dealer-actions{display:flex;gap:7px;margin-top:14px}.dealer-actions a{flex:1;text-align:center;text-decoration:none;padding:9px 5px;border-radius:7px;font-size:9px;font-weight:900}.dealer-actions a span{margin-right:5px}.call-action{background:#edf4f0;color:#285d4f}.whatsapp-action{background:#e6f4ec;color:#18734d}.map-action{background:#f0f5f2;color:#52776a}
         .map-note{display:flex;align-items:center;gap:8px;margin:17px 0 0;color:#84988e;font-size:10px;line-height:1.8}.map-note span{font-size:17px;color:#238b78}
@@ -273,8 +248,8 @@ export default function PublicDirectoryPage() {
         .channel-banner{max-width:1080px;margin:70px auto 65px;padding:25px 28px;border-radius:14px;background:linear-gradient(110deg,#0b302f,#174e49);color:#fff;display:flex;align-items:center;gap:18px;box-shadow:0 14px 35px #103b3a18}.channel-emblem{width:48px;height:48px;border-radius:12px;background:#ffffff12;border:1px solid #ffffff25;display:grid;place-items:center;color:#c6e8d8;font-size:25px;font-weight:900}.channel-banner>div:nth-child(2){flex:1}.channel-banner>div>span{font-size:9px;color:#a9d9c4;font-weight:900}.channel-banner h2{font-size:17px;margin:5px 0}.channel-banner p{font-size:10px;color:#c2d8ce;margin:0}.channel-banner>a{background:#dcefe5;color:#103b3a;text-decoration:none;padding:12px 16px;border-radius:8px;font-size:10px;font-weight:900;white-space:nowrap}.channel-banner>a span{margin-right:8px}
         .footer{background:#082b2a;color:#fff;padding:34px max(22px,calc((100% - 1080px)/2)) 18px}.footer-main{text-align:center;padding-bottom:25px}.footer-brand{justify-content:center;color:#fff}.footer-symbol{width:35px;height:35px;border-radius:10px;background:#dcefe5;color:#103b3a;display:grid;place-items:center;font-size:20px;font-weight:900}.footer-brand b{font-size:16px}.footer-main p{font-size:11px;color:#b1c9bf;margin:12px 0}.footer-channel{font-size:10px;color:#a9d9c4;text-decoration:none;font-weight:800}.footer-bottom{border-top:1px solid #ffffff1c;padding-top:16px;display:flex;justify-content:space-between;gap:12px;color:#9bb7aa;font-size:9px}.footer-bottom a{color:#d3e4dc;text-decoration:none}
         @media(max-width:850px){.topbar{gap:14px}.main-nav{gap:15px}.main-nav a{font-size:10px}.hero-inner{min-height:365px}.hero-visual{transform:scale(.9)}.quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}.dealer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-        @media(max-width:650px){.utility-inner{padding:8px 14px;font-size:9px}.topbar{min-height:0;padding:12px 15px;gap:10px;flex-wrap:wrap}.brand-symbol{width:39px;height:39px}.brand-copy strong{font-size:14px}.login-link{padding:9px 11px;font-size:10px}.main-nav{order:3;width:100%;justify-content:space-between;gap:8px;padding:10px 0 2px;border-top:1px solid #edf3ef}.main-nav a{font-size:10px}.hero-inner{min-height:0;padding:38px 19px 20px;grid-template-columns:1fr}.hero h1{font-size:clamp(38px,10vw,49px);margin:16px 0 12px}.hero-copy>p{font-size:12px}.hero-search{height:53px;margin-top:21px}.hero-search button{height:41px;padding:0 14px}.hero-visual{height:205px;margin-top:6px;transform:scale(.86)}.hero-bottomline{padding:0 19px 14px;font-size:8px}.quick-links{margin-top:14px;padding:0 12px;gap:8px}.quick-link{min-height:72px;padding:11px 9px;gap:8px}.quick-icon{width:34px;height:34px;font-size:19px}.quick-link b{font-size:10px}.quick-link small{font-size:8px}.quick-link>i{font-size:12px}.content-section{margin:48px auto;padding:0 13px}.section-heading{margin-bottom:19px}.section-heading h2{font-size:22px}.section-heading p{font-size:10px;max-width:290px}.section-index{font-size:8px;gap:5px}.section-index i{width:15px}.directory-tools{margin:18px 0}.search-wrap{height:47px}.directory-count{font-size:9px}.directory-count b{font-size:19px}.dealer-grid{gap:10px}.dealer-visual{height:125px}.dealer-info{padding:11px}.dealer-info h3{font-size:13px}.dealer-person,.dealer-area{font-size:9px}.dealer-actions{gap:5px;margin-top:10px;flex-wrap:wrap}.dealer-actions a{font-size:8px;padding:9px 3px}.map-note{font-size:9px;align-items:flex-start}.ads-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ad-image-wrap{height:125px}.local-ad-content{padding:11px}.local-ad-content h3{font-size:13px}.local-ad-content p{font-size:9px}.ad-more{font-size:9px}.winner-grid{grid-template-columns:1fr;gap:10px}.winner-card{padding:13px 16px;display:grid;grid-template-columns:45px 1fr auto;align-items:center;text-align:right;column-gap:11px}.winner-topline{display:contents}.winner-topline>span{grid-column:2;grid-row:1}.winner-topline>b{grid-column:1;grid-row:1}.winner-avatar{grid-column:1;grid-row:2;width:42px;height:42px;margin:2px auto 0}.winner-card h3{grid-column:2;grid-row:2;font-size:14px;margin:0}.winner-card p{grid-column:2;grid-row:3;margin:3px 0 0}.winner-card>strong{grid-column:3;grid-row:2/4;font-size:9px}.channel-banner{margin:48px 12px;padding:17px;gap:12px;flex-wrap:wrap}.channel-emblem{width:40px;height:40px}.channel-banner>div:nth-child(2){min-width:calc(100% - 55px)}.channel-banner h2{font-size:14px}.channel-banner p{font-size:9px}.channel-banner>a{width:100%;text-align:center;padding:11px}.footer{padding:27px 15px 14px}.footer-bottom{font-size:8px}}
-        @media(max-width:390px){.utility-inner>span{font-size:8px}.utility-inner a{font-size:8px}.dealer-grid{grid-template-columns:1fr}.dealer-visual{height:175px}.ads-grid{grid-template-columns:1fr}.ad-image-wrap{height:175px}.directory-tools{align-items:flex-end}.directory-count{padding-bottom:12px}.quick-link small{font-size:7px}}
+        @media(max-width:650px){.utility-inner{padding:8px 14px;font-size:9px}.topbar{min-height:0;padding:12px 15px;gap:10px;flex-wrap:wrap}.brand-symbol{width:39px;height:39px}.brand-copy strong{font-size:14px}.main-nav{order:3;width:100%;justify-content:space-between;gap:8px;padding:10px 0 2px;border-top:1px solid #edf3ef}.main-nav a{font-size:10px}.hero-inner{min-height:0;padding:38px 19px 20px;grid-template-columns:1fr}.hero h1{font-size:clamp(38px,10vw,49px);margin:16px 0 12px}.hero-copy>p{font-size:12px}.hero-visual{height:205px;margin-top:6px;transform:scale(.86)}.hero-bottomline{padding:0 19px 14px;font-size:8px}.quick-links{margin-top:14px;padding:0 12px;gap:8px}.quick-link{min-height:72px;padding:11px 9px;gap:8px}.quick-icon{width:34px;height:34px;font-size:19px}.quick-link b{font-size:10px}.quick-link small{font-size:8px}.quick-link>i{font-size:12px}.content-section{margin:48px auto;padding:0 13px}.section-heading{margin-bottom:19px}.section-heading h2{font-size:22px}.section-heading p{font-size:10px;max-width:290px}.section-index{font-size:8px;gap:5px}.section-index i{width:15px}.directory-count{font-size:9px}.directory-count b{font-size:19px}.dealer-grid{gap:10px}.dealer-visual{height:125px}.dealer-info{padding:11px}.dealer-info h3{font-size:13px}.dealer-person,.dealer-area{font-size:9px}.dealer-actions{gap:5px;margin-top:10px;flex-wrap:wrap}.dealer-actions a{font-size:8px;padding:9px 3px}.map-note{font-size:9px;align-items:flex-start}.ads-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ad-image-wrap{height:125px}.local-ad-content{padding:11px}.local-ad-content h3{font-size:13px}.local-ad-content p{font-size:9px}.ad-more{font-size:9px}.winner-grid{grid-template-columns:1fr;gap:10px}.winner-card{padding:13px 16px;display:grid;grid-template-columns:45px 1fr auto;align-items:center;text-align:right;column-gap:11px}.winner-topline{display:contents}.winner-topline>span{grid-column:2;grid-row:1}.winner-topline>b{grid-column:1;grid-row:1}.winner-avatar{grid-column:1;grid-row:2;width:42px;height:42px;margin:2px auto 0}.winner-card h3{grid-column:2;grid-row:2;font-size:14px;margin:0}.winner-card p{grid-column:2;grid-row:3;margin:3px 0 0}.winner-card>strong{grid-column:3;grid-row:2/4;font-size:9px}.channel-banner{margin:48px 12px;padding:17px;gap:12px;flex-wrap:wrap}.channel-emblem{width:40px;height:40px}.channel-banner>div:nth-child(2){min-width:calc(100% - 55px)}.channel-banner h2{font-size:14px}.channel-banner p{font-size:9px}.channel-banner>a{width:100%;text-align:center;padding:11px}.footer{padding:27px 15px 14px}.footer-bottom{font-size:8px}}
+        @media(max-width:390px){.utility-inner>span{font-size:8px}.utility-inner a{font-size:8px}.dealer-grid{grid-template-columns:1fr}.dealer-visual{height:175px}.ads-grid{grid-template-columns:1fr}.ad-image-wrap{height:175px}.directory-count{}.quick-link small{font-size:7px}}
         @media(max-width:650px){.ad-modal-backdrop{padding:10px}.ad-modal{grid-template-columns:1fr;max-height:calc(100vh - 20px);border-radius:13px}.ad-modal-image-wrap{min-height:180px;padding:10px}.ad-modal-image{max-height:48vh}.ad-modal-details{padding:18px}.ad-modal-details h2{font-size:19px}.ad-modal-details>p{font-size:12px}}
       `}</style>
     </main>
