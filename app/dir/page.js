@@ -1,5 +1,7 @@
 'use client';
 
+import PublicPromoSection from '../../components/PublicPromoSection';
+
 import { useEffect, useState } from 'react';
 
 const WHATSAPP_CHANNEL = 'https://whatsapp.com/channel/0029Vb0mRnQ6xCSIdsTNHg0m';
@@ -170,6 +172,8 @@ export default function PublicDirectoryPage() {
           </section>
         </div>
       )}
+
+      <PublicPromoSection />
 
       <section className="content-section winners-section" id="winners">
         <div className="section-heading">
