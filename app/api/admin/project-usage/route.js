@@ -54,19 +54,42 @@ export async function GET(request) {
 
     const [
       { data: databaseBytes, error: databaseError },
-      { data: weekKey, error: weekError },
       storageBytes,
     ] = await Promise.all([
       adminClient.rpc('get_database_size_bytes'),
-      adminClient.rpc('get_weekly_draw_friday'),
       getStorageBytes(adminClient),
     ]);
 
     if (databaseError) throw new Error(`تعذر قياس قاعدة البيانات: ${databaseError.message}`);
-    if (weekError) throw new Error(`تعذر تحديد دورة الأسبوع: ${weekError.message}`);
     if (databaseBytes == null || !Number.isFinite(Number(databaseBytes))) {
       throw new Error('دالة قياس حجم قاعدة البيانات أعادت قيمة غير صالحة.');
     }
+
+    // لوحة المدير تعرض دورة الجمعة الحالية حتى قبل الساعة 08:00،
+    // دون تغيير دالة التاريخ المستخدمة في آلية السحب الأسبوعي.
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Aden',
+      weekday: 'short',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date());
+    const part = (type) => parts.find((item) => item.type === type)?.value;
+    const weekdayIndex = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[part('weekday')];
+    if (weekdayIndex == null) throw new Error('تعذر تحديد يوم الأسبوع في توقيت عدن.');
+
+    const localDate = new Date(Date.UTC(
+      Number(part('year')),
+      Number(part('month')) - 1,
+      Number(part('day'))
+    ));
+    const daysSinceFriday = (weekdayIndex - 5 + 7) % 7;
+    localDate.setUTCDate(localDate.getUTCDate() - daysSinceFriday);
+    const weekKey = [
+      localDate.getUTCFullYear(),
+      String(localDate.getUTCMonth() + 1).padStart(2, '0'),
+      String(localDate.getUTCDate()).padStart(2, '0'),
+    ].join('-');
 
     const { count, error: participantsError } = await adminClient
       .from('weekly_participants')
