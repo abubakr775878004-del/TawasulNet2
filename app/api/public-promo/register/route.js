@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-const hashSecret = process.env.PUBLIC_PROMO_HASH_SECRET?.trim();
+const hashSecret = process.env.PROMO_HASH_SECRET?.trim();
 
 function json(data, status = 200, headers = {}) {
   return Response.json(data, {
