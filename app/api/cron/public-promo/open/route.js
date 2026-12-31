@@ -8,7 +8,7 @@ function json(data, status = 200) {
 }
 
 function isAuthorized(request) {
-  const secret = process.env.PROMO_CRON_SECRET?.trim();
+  const secret = process.env.PROMO_AUTO_DRAW_SECRET?.trim();
   return Boolean(secret && request.headers.get('authorization') === `Bearer ${secret}`);
 }
 
