@@ -118,7 +118,6 @@ export async function GET() {
         .from('weekly_winners')
         .select('id, rank, customer_name, distributor_name, expires_at')
         .eq('week_key', weekKey)
-        .gt('expires_at', new Date().toISOString())
         .order('rank', { ascending: true })
         .limit(3);
 
