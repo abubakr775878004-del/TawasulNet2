@@ -111,18 +111,37 @@ export async function GET() {
       return { ...ad, image_url };
     }));
 
-    let winners = [];
-    const { data: weekKey, error: weekError } = await db.rpc('get_weekly_draw_friday');
-    if (!weekError && weekKey) {
-      const { data, error: winnersError } = await db
-        .from('weekly_winners')
-        .select('id, rank, customer_name, distributor_name, expires_at')
-        .eq('week_key', weekKey)
-        .order('rank', { ascending: true })
-        .limit(3);
+    // Current weekly draw window: Friday 08:00 to the following Friday 08:00 in Yemen.
+    const adenParts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Aden',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date());
+    const adenDate = Object.fromEntries(
+      adenParts.filter((part) => part.type !== 'literal').map((part) => [part.type, part.value])
+    );
+    const localMidnight = Date.UTC(
+      Number(adenDate.year),
+      Number(adenDate.month) - 1,
+      Number(adenDate.day)
+    );
+    const adenWeekday = new Date(localMidnight).getUTCDay();
+    const daysSinceFriday = (adenWeekday - 5 + 7) % 7;
+    const fridayLocalDate = localMidnight - daysSinceFriday * 24 * 60 * 60 * 1000;
+    const currentDrawStart = new Date(fridayLocalDate + 8 * 60 * 60 * 1000 - 3 * 60 * 60 * 1000);
+    const nextDrawStart = new Date(currentDrawStart.getTime() + 7 * 24 * 60 * 60 * 1000);
 
-      if (!winnersError) winners = data || [];
-    }
+    let winners = [];
+    const { data, error: winnersError } = await db
+      .from('weekly_winners')
+      .select('id, rank, customer_name, distributor_name, draw_at, expires_at')
+      .gte('draw_at', currentDrawStart.toISOString())
+      .lt('draw_at', nextDrawStart.toISOString())
+      .order('rank', { ascending: true })
+      .limit(3);
+
+    if (!winnersError) winners = data || [];
 
     return response({ distributors, winners, ads });
   } catch (error) {
